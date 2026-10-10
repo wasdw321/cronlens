@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cronlens"
+version = "0.1.0"
+description = "A cron-expression engine: parse, validate and compute next run times (library, CLI and HTTP API)."
+requires-python = ">=3.12"
+dependencies = ["tzdata; sys_platform == 'win32'"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov", "hypothesis", "croniter", "ruff", "mypy"]
+
+[project.scripts]
+cronlens = "cronlens.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+  "slow: long-running tests (excluded from the fast CI stage)",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP", "SIM", "C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
