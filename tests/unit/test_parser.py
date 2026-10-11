@@ -96,7 +96,14 @@ def test_fr_p2_field_syntax(token: str, expected: set[int]) -> None:
 
 @pytest.mark.parametrize(
     "token",
-    ["5-1", "*/0", "1,,2", "1-", "1/2/3", "a"],
+    [
+        "5-1",
+        "*/0",
+        "1,,2",
+        "1-",
+        "1/2/3",
+        "a",
+    ],
 )
 def test_fr_p5_malformed_field_is_rejected(token: str) -> None:
     with pytest.raises(CronSyntaxError):
