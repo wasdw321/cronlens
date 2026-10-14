@@ -38,3 +38,6 @@ max-complexity = 10
 [tool.mypy]
 strict = true
 mypy_path = "src"
+
+[tool.ruff.lint.isort]
+known-first-party = ["cronlens"]
