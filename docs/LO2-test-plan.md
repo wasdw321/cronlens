@@ -4,7 +4,7 @@
 > iteration. The change log at the bottom records what changed and **why**; each version matches a
 > git tag, so the plan can be read alongside the code it described.
 
-## Current version: v1 (tag `v0.1-plan`)
+## Current version: v2 (tag `v0.3-search`)
 
 ### Approach
 
@@ -20,6 +20,8 @@ Planned iterations:
 | 3 | Time zones (FR-T) | DST scenario tests on real transition dates |
 | 4 | Job store + scheduler (FR-J, FR-D) | Integration tests with a fake clock, a spy runner and an injected faulty database |
 | 5 | CLI + HTTP API (FR-C, FR-A, SR, RR-2/3) | Subprocess and real-socket system tests |
+| 6 *(added v2)* | Oracle-based testing of the search (FR-S3, QR-1) | Property-based tests and differential tests against the minute-stepping search, kept as a reference oracle |
+| 7 *(added v2)* | Fast search (QR-2) | No new behaviour: the tests from iteration 6 must keep passing |
 
 The first search implementation will deliberately be the simplest correct one (step forward one
 minute at a time). It is obviously correct but probably too slow for QR-2; it will be measured, and
@@ -39,8 +41,8 @@ they can be reused across unit, integration and system tests.
 
 ### Out of scope for v1
 
-Performance (QR-2/QR-3), statistical reliability (QR-1), mutation testing (QR-4): planned for later
-iterations once there is working code to measure.
+Statistical reliability (QR-1), load testing (QR-4) and mutation testing (QR-5): planned for later
+iterations once there is working code to measure. *(v2: QR-2 was brought forward, see change log.)*
 
 ### Risks
 
@@ -56,3 +58,4 @@ iterations once there is working code to measure.
 | Version | Tag | Change | Reason |
 |---|---|---|---|
 | v1 | `v0.1-plan` | Initial plan | Written before any code |
+| v2 | `v0.3-search` | Added iterations 6 and 7. The minute-stepping search is kept permanently as a **test oracle**, not thrown away. | `tools/bench.py` showed the simple search misses QR-2 by a wide margin (median 11 ms vs 0.5 ms; worst case 1.19 s vs 50 ms; `evidence/bench/v0.3-naive.json`). Optimising is risky (month/leap-year roll-over), so it is postponed until property-based and differential tests exist that would catch a wrong optimisation. |

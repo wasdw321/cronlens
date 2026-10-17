@@ -1,0 +1,28 @@
+{
+  "label": "v0.3-naive",
+  "cases": 500,
+  "seed": 2026,
+  "machine": "Intel64 Family 6 Model 158 Stepping 13, GenuineIntel / Python 3.12.10",
+  "median_ms": 11.0821,
+  "median_ci95_ms": [
+    6.4943,
+    15.1037
+  ],
+  "p99_ms": 742.7274,
+  "p99_ci95_ms": [
+    230.9279,
+    1080.7757
+  ],
+  "max_ms": 1188.947,
+  "worst_cases_ms": {
+    "0 0 29 2 *": 698.132,
+    "0 0 30 2 *": 762.012,
+    "0 0 31 4 *": 842.892,
+    "59 23 31 12 *": 104.065
+  },
+  "targets": {
+    "median_ms": 0.5,
+    "p99_ms": 5,
+    "worst_ms": 50
+  }
+}
