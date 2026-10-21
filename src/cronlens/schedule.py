@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from cronlens.parser import CronExpr, parse
 
@@ -13,6 +14,20 @@ ONE_MINUTE = timedelta(minutes=1)
 
 class NoRunError(Exception):
     """Raised when an expression has no run within the search horizon (e.g. ``0 0 30 2 *``)."""
+
+
+class UnknownZoneError(ValueError):
+    """Raised for a time zone name that is not in the IANA database."""
+
+
+def get_zone(tz: str | tzinfo) -> tzinfo:
+    """Return a tzinfo for ``tz`` (an IANA name or an existing tzinfo)."""
+    if isinstance(tz, tzinfo):
+        return tz
+    try:
+        return ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise UnknownZoneError(f"unknown time zone {tz!r}") from exc
 
 
 def matches(expr: CronExpr, t: datetime) -> bool:
@@ -30,23 +45,44 @@ def _day_matches(expr: CronExpr, t: datetime) -> bool:
     return dom_ok and dow_ok
 
 
-def next_run(expr: CronExpr | str, after: datetime) -> datetime:
-    """Return the earliest time strictly after ``after`` that matches ``expr`` (UTC)."""
+def _resolve(wall: datetime, zone: tzinfo) -> datetime | None:
+    """Attach ``zone`` to a naive wall-clock time.
+
+    Returns None if the time does not exist (spring-forward gap, FR-T2). For a time that occurs
+    twice (fall-back, FR-T3) the first occurrence (fold=0) is returned.
+    """
+    aware = wall.replace(tzinfo=zone, fold=0)
+    round_trip = aware.astimezone(UTC).astimezone(zone).replace(tzinfo=None)
+    return aware if round_trip == wall else None
+
+
+def next_run(expr: CronExpr | str, after: datetime, tz: str | tzinfo = "UTC") -> datetime:
+    """Return the earliest time strictly after ``after`` that matches ``expr`` in zone ``tz``.
+
+    ``after`` may be aware (any zone) or naive (read as wall-clock time in ``tz``). The result is
+    aware, in ``tz``.
+    """
     if isinstance(expr, str):
         expr = parse(expr)
-    start = after.astimezone(UTC).replace(second=0, microsecond=0) + ONE_MINUTE
-    limit = start + SEARCH_HORIZON
-    t = start
-    # Simplest correct search: try every minute. Slow, but obviously right.
-    while t <= limit:
-        if matches(expr, t):
-            return t
-        t += ONE_MINUTE
+    zone = get_zone(tz)
+    if after.tzinfo is None:
+        after = after.replace(tzinfo=zone)
+    wall = after.astimezone(zone).replace(tzinfo=None, second=0, microsecond=0) + ONE_MINUTE
+    limit = wall + SEARCH_HORIZON
+    # Simplest correct search: try every wall-clock minute. Slow, but obviously right.
+    while wall <= limit:
+        if matches(expr, wall):
+            candidate = _resolve(wall, zone)
+            if candidate is not None and candidate > after:
+                return candidate
+        wall += ONE_MINUTE
     raise NoRunError(f"no run of {expr.source!r} within 9 years of {after.isoformat()}")
 
 
-def next_runs(expr: CronExpr | str, after: datetime, n: int) -> list[datetime]:
-    """Return the next ``n`` run times after ``after`` (1 <= n <= 1000)."""
+def next_runs(
+    expr: CronExpr | str, after: datetime, n: int, tz: str | tzinfo = "UTC"
+) -> list[datetime]:
+    """Return the next ``n`` run times after ``after`` in zone ``tz`` (1 <= n <= 1000)."""
     if not 1 <= n <= MAX_RUNS:
         raise ValueError(f"n must be between 1 and {MAX_RUNS}, got {n}")
     if isinstance(expr, str):
@@ -54,6 +90,6 @@ def next_runs(expr: CronExpr | str, after: datetime, n: int) -> list[datetime]:
     runs: list[datetime] = []
     t = after
     for _ in range(n):
-        t = next_run(expr, t)
+        t = next_run(expr, t, tz)
         runs.append(t)
     return runs

@@ -12,6 +12,7 @@ versions is a comparison of intervals, not of single noisy numbers.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import platform
 import random
@@ -44,7 +45,9 @@ def percentile(sorted_values: list[float], p: float) -> float:
     return sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * (k - lo)
 
 
-def bootstrap_ci(values: list[float], p: float, rng: random.Random, reps: int = 2000) -> list[float]:
+def bootstrap_ci(
+    values: list[float], p: float, rng: random.Random, reps: int = 2000
+) -> list[float]:
     estimates = []
     for _ in range(reps):
         sample = sorted(rng.choices(values, k=len(values)))
@@ -56,10 +59,8 @@ def bootstrap_ci(values: list[float], p: float, rng: random.Random, reps: int = 
 def time_call(expr: str, start: datetime) -> float:
     parsed = parse(expr)
     t0 = time.perf_counter_ns()
-    try:
+    with contextlib.suppress(NoRunError):
         next_run(parsed, start)
-    except NoRunError:
-        pass
     return (time.perf_counter_ns() - t0) / 1e6  # milliseconds
 
 
@@ -80,7 +81,8 @@ def main() -> None:
         "label": args.label,
         "cases": args.cases,
         "seed": args.seed,
-        "machine": f"{platform.processor() or platform.machine()} / Python {platform.python_version()}",
+        "machine": f"{platform.processor() or platform.machine()} / "
+        f"Python {platform.python_version()}",
         "median_ms": round(statistics.median(times), 4),
         "median_ci95_ms": [round(x, 4) for x in bootstrap_ci(times, 0.5, ci_rng)],
         "p99_ms": round(percentile(times, 0.99), 4),
