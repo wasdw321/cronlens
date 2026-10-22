@@ -73,7 +73,9 @@ def next_run(expr: CronExpr | str, after: datetime, tz: str | tzinfo = "UTC") ->
     while wall <= limit:
         if matches(expr, wall):
             candidate = _resolve(wall, zone)
-            if candidate is not None and candidate > after:
+            # Compare instants in UTC: Python compares two datetimes that share a tzinfo by wall
+            # time and ignores `fold`, which is wrong inside a fall-back overlap (BUG-1).
+            if candidate is not None and candidate.astimezone(UTC) > after.astimezone(UTC):
                 return candidate
         wall += ONE_MINUTE
     raise NoRunError(f"no run of {expr.source!r} within 9 years of {after.isoformat()}")

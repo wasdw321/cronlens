@@ -1,0 +1,4 @@
+FAILED tests/integration/test_timezones.py::test_fr_t1_result_is_in_requested_zone
+FAILED tests/integration/test_timezones.py::test_fr_t2_hourly_job_has_no_run_in_the_gap
+FAILED tests/integration/test_timezones.py::test_fr_t3_after_second_occurrence_does_not_go_back_in_time
+3 failed, 82 passed in 3.41s

@@ -32,7 +32,7 @@ def test_fr_t1_default_zone_is_utc() -> None:
 
 
 def test_fr_t1_result_is_in_requested_zone() -> None:
-    result = next_run("0 9 * * *", datetime(2026, 6, 1, tzinfo=UTC), tz="Asia/Tokyo")
+    result = next_run("0 9 * * *", datetime(2026, 5, 31, 22, 0, tzinfo=UTC), tz="Asia/Tokyo")
     assert result == local(ZoneInfo("Asia/Tokyo"), 2026, 6, 1, 9, 0)
     assert result.astimezone(UTC) == datetime(2026, 6, 1, 0, 0, tzinfo=UTC)
 
@@ -72,7 +72,9 @@ def test_fr_t2_hourly_job_has_no_run_in_the_gap() -> None:
     runs = next_runs("0 * * * *", local(LONDON, 2026, 3, 29, 0, 30), 2, tz=LONDON)
     # 00:00 GMT -> next is 01:00 (does not exist) -> skipped -> 02:00 BST
     assert runs == [local(LONDON, 2026, 3, 29, 2, 0), local(LONDON, 2026, 3, 29, 3, 0)]
-    assert runs[0] - local(LONDON, 2026, 3, 29, 0, 30) == timedelta(minutes=30)
+    # Subtract in UTC: same-zone subtraction in Python uses wall time (TD-2).
+    elapsed = runs[0].astimezone(UTC) - local(LONDON, 2026, 3, 29, 0, 30).astimezone(UTC)
+    assert elapsed == timedelta(minutes=30)
 
 
 # --- FR-T3: fall-back overlap ------------------------------------------------------------------
