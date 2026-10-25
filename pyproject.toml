@@ -40,4 +40,4 @@ strict = true
 mypy_path = "src"
 
 [tool.ruff.lint.isort]
-known-first-party = ["cronlens"]
+known-first-party = ["cronlens", "tests"]
