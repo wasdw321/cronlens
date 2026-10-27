@@ -26,7 +26,9 @@ def get_zone(tz: str | tzinfo) -> tzinfo:
         return tz
     try:
         return ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError) as exc:
+    # OSError: on Windows, zoneinfo turns the key into a file path, and characters such as '"'
+    # make opening that path fail with OSError rather than ZoneInfoNotFoundError (BUG-2).
+    except (ZoneInfoNotFoundError, ValueError, OSError) as exc:
         raise UnknownZoneError(f"unknown time zone {tz!r}") from exc
 
 

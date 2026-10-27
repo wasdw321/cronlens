@@ -103,7 +103,7 @@ def test_fr_t3_lord_howe_half_hour_overlap() -> None:
 # --- FR-T4: unknown zones -----------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("tz", ["Mars/Olympus_Mons", "", "../etc/passwd"])
+@pytest.mark.parametrize("tz", ["Mars/Olympus_Mons", "", "../etc/passwd", 'a"b'])
 def test_fr_t4_unknown_zone_is_rejected(tz: str) -> None:
     with pytest.raises(UnknownZoneError, match="time zone"):
         next_run("* * * * *", datetime(2026, 1, 1, tzinfo=UTC), tz=tz)
