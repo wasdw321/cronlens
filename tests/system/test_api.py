@@ -1,4 +1,7 @@
-"""Black-box system tests of the HTTP API over a real socket (FR-A1 to A3, SR-1, SR-2, RR-3, QR-4)."""
+"""Black-box system tests of the HTTP API over a real socket.
+
+Covers FR-A1 to FR-A3, SR-1, SR-2, RR-3 and QR-4.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +15,7 @@ import pytest
 
 from cronlens.scheduler import Scheduler
 from tests.integration.test_store import SQL_INJECTION_PAYLOADS
-from tests.system.conftest import Api
+from tests.conftest import Api
 
 # --- FR-A3: health, unknown paths, methods ------------------------------------------------------
 
