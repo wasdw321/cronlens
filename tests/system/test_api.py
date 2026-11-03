@@ -14,8 +14,8 @@ from urllib.parse import quote
 import pytest
 
 from cronlens.scheduler import Scheduler
-from tests.integration.test_store import SQL_INJECTION_PAYLOADS
 from tests.conftest import Api
+from tests.integration.test_store import SQL_INJECTION_PAYLOADS
 
 # --- FR-A3: health, unknown paths, methods ------------------------------------------------------
 
@@ -128,6 +128,14 @@ def test_fr_a2_malformed_json_is_400(api: Api) -> None:
 def test_sr1_body_too_large_is_413(api: Api) -> None:
     status, _ = api.request("POST", "/jobs", raw=b"{" + b" " * 4096 + b"}")
     assert status == 413
+
+
+@pytest.mark.parametrize("size", [5_000, 1_000_000])
+def test_bug3_oversized_body_always_gets_413_not_a_dropped_connection(api: Api, size: int) -> None:
+    # Before the fix, 1 MB bodies got a connection reset in about 1 in 4 requests (BUG-3).
+    for _ in range(20):
+        status, body = api.request("POST", "/jobs", raw=b"{" + b" " * size + b"}")
+        assert status == 413 and "4096" in body["error"]
 
 
 def test_fr_a2_upcoming_merges_jobs_in_time_order(api: Api) -> None:

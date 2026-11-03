@@ -24,6 +24,7 @@ MAX_N = 100
 MAX_HOURS = 744  # 31 days
 MAX_UPCOMING = 100
 MAX_BODY = 4096
+MAX_DRAIN = 8 * 1024 * 1024  # larger bodies are not read; the connection is closed
 
 
 class ApiError(Exception):
@@ -158,11 +159,23 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             raise _bad("invalid Content-Length") from None
         if length > MAX_BODY:
+            # Read and discard the body before answering. Replying and closing with unread data
+            # makes the OS reset the connection, so the client sees a dropped connection instead
+            # of 413 (BUG-3). Draining is capped so a huge body cannot tie up the server (SR-1).
+            self._drain(min(length, MAX_DRAIN))
+            self.close_connection = True
             raise ApiError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"body over {MAX_BODY} bytes")
         try:
             return json.loads(self.rfile.read(length) or b"null")
         except (json.JSONDecodeError, UnicodeDecodeError):
             raise _bad("body is not valid JSON") from None
+
+    def _drain(self, remaining: int) -> None:
+        while remaining > 0:
+            chunk = self.rfile.read(min(remaining, 65536))
+            if not chunk:
+                return
+            remaining -= len(chunk)
 
     def _create_job(self) -> tuple[HTTPStatus, Any]:
         body = self._read_json()
