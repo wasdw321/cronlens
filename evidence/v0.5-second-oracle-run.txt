@@ -1,0 +1,60 @@
+  | C:\Python312\Lib\http\client.py:1430: in getresponse
+  |     response.begin()
+  | C:\Python312\Lib\http\client.py:331: in begin
+  |     version, status, reason = self._read_status()
+  |                               ^^^^^^^^^^^^^^^^^^^
+  | C:\Python312\Lib\http\client.py:292: in _read_status
+  |     line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  | _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  | 
+  | self = <socket.SocketIO object at 0x0000014866A32E00>
+  | b = <memory at 0x0000014866A3AB00>
+  | 
+  |     def readinto(self, b):
+  |         """Read up to len(b) bytes into the writable buffer *b* and return
+  |         the number of bytes read.  If the socket is non-blocking and no bytes
+  |         are available, None is returned.
+  |     
+  |         If *b* is non-empty, a 0 return value indicates that the connection
+  |         was shutdown at the other end.
+  |         """
+  |         self._checkClosed()
+  |         self._checkReadable()
+  |         if self._timeout_occurred:
+  |             raise OSError("cannot read from timed out object")
+  |         while True:
+  |             try:
+  | >               return self._sock.recv_into(b)
+  |                        ^^^^^^^^^^^^^^^^^^^^^^^
+  | E               ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+  | 
+  | C:\Python312\Lib\socket.py:720: ConnectionAbortedError
+  | 
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "C:\dev\cronlens\tests\fuzz\test_fuzz.py", line 94, in test_rr2_api_never_returns_500
+    |     @given(
+    |             
+    |   File "C:\dev\cronlens\.venv\Lib\site-packages\hypothesis\core.py", line 1007, in test
+    |     return self.test(*args, **kwargs)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\dev\cronlens\tests\fuzz\test_fuzz.py", line 109, in test_rr2_api_never_returns_500
+    |     response = conn.getresponse()
+    |                ^^^^^^^^^^^^^^^^^^
+    |   File "C:\Python312\Lib\http\client.py", line 1430, in getresponse
+    |     response.begin()
+    |   File "C:\Python312\Lib\http\client.py", line 331, in begin
+    |     version, status, reason = self._read_status()
+    |                               ^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Python312\Lib\http\client.py", line 292, in _read_status
+    |     line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Python312\Lib\socket.py", line 720, in readinto
+    |     return self._sock.recv_into(b)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^
+    | ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+    +------------------------------------
+=========================== short test summary info ===========================
+FAILED tests/fuzz/test_fuzz.py::test_rr2_api_never_returns_500 - ConnectionAb...
+1 failed, 9 passed in 29.83s

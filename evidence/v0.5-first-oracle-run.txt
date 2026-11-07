@@ -1,0 +1,60 @@
+================================== FAILURES ===================================
+__________________________ test_m3_sunday_as_0_or_7 ___________________________
+
+    @SETTINGS
+>   @given(expressions(), times(), zones)
+                   ^^^
+E   hypothesis.errors.FailedHealthCheck: It looks like this test is filtering out a lot of inputs. 0 inputs were generated successfully, while 50 inputs were filtered out. 
+E   
+E   An input might be filtered out by calls to assume(), strategy.filter(...), or occasionally by Hypothesis internals.
+E   
+E   Applying this much filtering makes input generation slow, since Hypothesis must discard inputs which are filtered out and try generating it again. It is also possible that applying this much filtering will distort the domain and/or distribution of the test, leaving your testing less rigorous than expected.
+E   
+E   If you expect this many inputs to be filtered out during generation, you can disable this health check with @settings(suppress_health_check=[HealthCheck.filter_too_much]). See https://hypothesis.readthedocs.io/en/latest/reference/api.html#hypothesis.HealthCheck for details.
+
+tests\property\test_engine_properties.py:126: FailedHealthCheck
+--------------------------------- Hypothesis ----------------------------------
+You can reproduce this failure by adding @seed(168624319093639807345603598846264774999) to this test, or by running pytest with --hypothesis-seed=168624319093639807345603598846264774999.
+__________________ test_next_run_agrees_with_croniter_in_utc __________________
+
+    @settings()  # profile in tests/conftest.py
+>   @given(expressions(), times(2000, 2090))
+                   ^^^
+
+tests\differential\test_vs_croniter.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+text = '* * * * 3-3/1'
+after = datetime.datetime(2000, 1, 1, 0, 0, tzinfo=datetime.timezone.utc)
+
+    @settings()  # profile in tests/conftest.py
+    @given(expressions(), times(2000, 2090))
+    def test_next_run_agrees_with_croniter_in_utc(text: str, after: datetime) -> None:
+        assume(not _known_divergence(text))
+        try:
+            ours: datetime | None = next_run(parse(text), after)
+        except NoRunError:
+            ours = None
+        try:
+            theirs: datetime | None = croniter(text, after).get_next(datetime)
+        except CroniterBadDateError:
+            theirs = None
+        if ours is None:
+            # FR-S5: we give up after 9 years; croniter must not have found anything sooner.
+            assert theirs is None or theirs - after > timedelta(days=365 * 8), (text, theirs)
+            return
+        if theirs is None:
+            return  # croniter has its own, shorter, search limit
+>       assert ours == theirs, f"{text!r} after {after.isoformat()}: ours={ours} croniter={theirs}"
+E       AssertionError: '* * * * 3-3/1' after 2000-01-01T00:00:00+00:00: ours=2000-01-05 00:00:00+00:00 croniter=2000-01-01 00:01:00+00:00
+E       assert datetime.datetime(2000, 1, 5, 0, 0, tzinfo=zoneinfo.ZoneInfo(key='UTC')) == datetime.datetime(2000, 1, 1, 0, 1, tzinfo=datetime.timezone.utc)
+E       Failing test case: test_next_run_agrees_with_croniter_in_utc(
+E           text='* * * * 3-3/1',
+E           after=base + timedelta(seconds=0),
+E       )
+
+tests\differential\test_vs_croniter.py:56: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/property/test_engine_properties.py::test_m3_sunday_as_0_or_7 - h...
+FAILED tests/differential/test_vs_croniter.py::test_next_run_agrees_with_croniter_in_utc
+2 failed, 8 passed in 77.62s (0:01:17)

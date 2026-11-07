@@ -1,14 +1,81 @@
+# CI pipeline for cronlens (LO5). Stages run in order of cost so the cheapest checks fail first.
+# The same stages run locally with `python ci/run_pipeline.py` (used to produce evidence/ci/).
 name: ci
-on: [push, pull_request]
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *" # nightly: mutation testing + statistical reliability run
+
 jobs:
-  test:
+  static:
+    name: "1 static analysis (ruff, mypy --strict)"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with: { python-version: "3.12" }
       - run: pip install -e ".[dev]"
-      - name: Lint and type check
-        run: ruff check . && mypy src
-      - name: Tests
-        run: pytest -q
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy src
+
+  tests:
+    name: "2-4 tests (${{ matrix.os }})"
+    needs: static
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows is in the matrix on purpose: BUG-2 and BUG-3 only appeared on Windows.
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      HYPOTHESIS_PROFILE: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev]"
+      - name: "2 unit"
+        run: pytest tests/unit -q --cov=cronlens --cov-branch --cov-report=
+      - name: "3 integration + system"
+        run: pytest tests/integration tests/system -q --cov=cronlens --cov-branch --cov-append --cov-report=
+      - name: "4 property, differential, fuzz"
+        run: pytest tests/property tests/differential tests/fuzz -q --cov=cronlens --cov-branch --cov-append --cov-report=xml
+      - name: "5 coverage gate (branch coverage >= 95%, QR-5)"
+        run: coverage report --fail-under=95
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.os }}
+          path: coverage.xml
+
+  performance:
+    name: "6 performance gate (QR-2, QR-3)"
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev]"
+      - run: python tools/bench.py ci --cases 1000
+      - run: python tools/bench_scheduler.py ci
+      # Shared runners are noisy, so the gate allows 2x the target (see docs/LO5-review-and-ci.md).
+      - run: python tools/check_targets.py evidence/bench/ci.json evidence/bench/scheduler-ci.json --margin 2
+
+  nightly:
+    name: "nightly: mutation testing + reliability (QR-1, QR-5)"
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev]" "mutmut<3"
+      - run: python tools/reliability.py --cases 100000
+      - run: python tools/mutation.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-evidence
+          path: evidence/
