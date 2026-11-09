@@ -30,7 +30,7 @@ Each requirement has an ID used in the test plan, test names and results (`docs/
 | ID | Requirement |
 |---|---|
 | FR-P1 | An expression has exactly 5 whitespace-separated fields: minute (0–59), hour (0–23), day-of-month (1–31), month (1–12), day-of-week (0–7; 0 and 7 both mean Sunday). Leading/trailing whitespace and runs of spaces/tabs are allowed. |
-| FR-P2 | Each field accepts `*`, a value `a`, a range `a-b`, a step `*/n`, `a-b/n` or `a/n` (from `a` to the field maximum), and comma-separated lists of these. |
+| FR-P2 | Each field accepts `*`, a value `a`, a range `a-b`, a step `*/n`, `a-b/n` or `a/n` (from `a` to the field maximum), and comma-separated lists of these. *Clarified in v0.5 (SPEC-1):* the day-of-week maximum is 7, so `1/2` is {1,3,5,7} and includes Sunday. |
 | FR-P3 | Month names `JAN`–`DEC` and day names `SUN`–`SAT` are accepted, case-insensitively, wherever a number is allowed in that field. |
 | FR-P4 | Macros are accepted: `@yearly`/`@annually`, `@monthly`, `@weekly`, `@daily`/`@midnight`, `@hourly`. |
 | FR-P5 | Invalid input raises `CronSyntaxError` (a `ValueError`) whose message names the offending field and token. Invalid: wrong field count, out-of-range value, reversed range (`5-1`), step 0, empty list item, unknown name or macro, any other character. |

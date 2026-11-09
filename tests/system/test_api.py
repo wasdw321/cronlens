@@ -226,3 +226,13 @@ def test_qr4_concurrent_clients_no_errors_no_lost_writes(api: Api) -> None:
     assert len(statuses) == 200 and set(statuses) <= {200, 201}
     assert len(api.request("GET", "/jobs")[1]["jobs"]) == 100  # every write kept
     assert statistics.quantiles(latencies, n=20)[-1] < 2.0  # sanity bound, not the QR-4 target
+
+
+@pytest.mark.parametrize("method", ["GET", "DELETE"])
+@pytest.mark.parametrize("path", ["/next?n=0", "/health"])
+def test_bug4_requests_with_unexpected_bodies_get_a_reply(api: Api, method: str, path: str) -> None:
+    # Found by API fuzzing (BUG-4): a body on a GET was never read, so the error reply was
+    # followed by a connection reset.
+    for _ in range(10):
+        status, body = api.request(method, path, raw=b"{}" * 200)
+        assert status < 500

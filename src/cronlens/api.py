@@ -56,6 +56,7 @@ class Handler(BaseHTTPRequestHandler):
     store: JobStore
     clock: Clock
     server_version = "cronlens"
+    _body: bytes = b""
 
     # --- plumbing ---------------------------------------------------------------------------
 
@@ -71,7 +72,11 @@ class Handler(BaseHTTPRequestHandler):
     def _dispatch(self, method: str) -> None:
         started = time.perf_counter()
         status = HTTPStatus.INTERNAL_SERVER_ERROR
+        self._body = b""
         try:
+            # Read the whole body first, for every method, before any reply can be sent:
+            # replying with unread data makes the OS reset the connection (BUG-3, BUG-4).
+            self._body = self._read_body()
             status, body = self._route(method)
             self._send(status, body)
         except ApiError as exc:
@@ -153,20 +158,25 @@ class Handler(BaseHTTPRequestHandler):
             raise _bad(str(exc)) from None
         return HTTPStatus.OK, {"expr": expr, "tz": tz, "runs": [_iso(r) for r in runs]}
 
-    def _read_json(self) -> Any:
+    def _read_body(self) -> bytes:
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
+            self.close_connection = True
             raise _bad("invalid Content-Length") from None
+        if length < 0:
+            self.close_connection = True
+            raise _bad("invalid Content-Length")
         if length > MAX_BODY:
-            # Read and discard the body before answering. Replying and closing with unread data
-            # makes the OS reset the connection, so the client sees a dropped connection instead
-            # of 413 (BUG-3). Draining is capped so a huge body cannot tie up the server (SR-1).
+            # Drain (capped, SR-1) then refuse; see BUG-3.
             self._drain(min(length, MAX_DRAIN))
             self.close_connection = True
             raise ApiError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"body over {MAX_BODY} bytes")
+        return self.rfile.read(length) if length else b""
+
+    def _read_json(self) -> Any:
         try:
-            return json.loads(self.rfile.read(length) or b"null")
+            return json.loads(self._body or b"null")
         except (json.JSONDecodeError, UnicodeDecodeError):
             raise _bad("body is not valid JSON") from None
 
