@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from cronlens.clock import Clock
 from cronlens.schedule import NoRunError, next_run
@@ -42,7 +42,7 @@ def latest_due(job: Job, since: datetime, now: datetime) -> Due | None:
     try:
         while count <= MAX_SKIPPED_RECORDED:
             t = next_run(job.expr, t, job.tz)
-            if t > now:
+            if t.astimezone(UTC) > now.astimezone(UTC):  # REV-4: compare in UTC
                 break
             latest, count = t, count + 1
         else:
@@ -58,7 +58,7 @@ def _latest_in_windows(job: Job, since: datetime, now: datetime) -> datetime | N
     for window in _WINDOWS:
         t = max(since, now - window)
         latest = None
-        while (t := next_run(job.expr, t, job.tz)) <= now:
+        while (t := next_run(job.expr, t, job.tz)).astimezone(UTC) <= now.astimezone(UTC):
             latest = t
         if latest is not None:
             return latest

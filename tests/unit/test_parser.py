@@ -186,3 +186,21 @@ def test_fr_p5_error_names_field_and_token() -> None:
         parse("0 25 * * *")
     message = str(info.value)
     assert "hour" in message and "25" in message
+
+
+# --- regressions for defects found in code review (REV-1..3 / BUG-5..7) --------------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["\u00b2 * * * *", "0\u00a0* * * *"],
+)
+def test_bug5_bug6_non_ascii_input_is_a_syntax_error(text: str) -> None:
+    with pytest.raises(CronSyntaxError, match="non-ASCII"):
+        parse(text)
+
+
+@pytest.mark.parametrize("text", ["* * * * */MON", "* * * */JAN *"])
+def test_bug7_names_are_not_allowed_as_steps(text: str) -> None:
+    with pytest.raises(CronSyntaxError, match="step"):
+        parse(text)

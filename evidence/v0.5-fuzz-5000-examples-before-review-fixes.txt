@@ -1,0 +1,2 @@
+E           text='\xa0@yearly',
+1 failed, 1 passed, 1 deselected in 2.03s

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 
@@ -60,13 +61,17 @@ class CronExpr:
 
 def parse(text: str) -> CronExpr:
     """Parse ``text`` into a :class:`CronExpr` or raise :class:`CronSyntaxError`."""
-    stripped = text.strip()
+    # ASCII only (BUG-6): str.strip()/split() would also accept non-ASCII whitespace such as
+    # U+00A0, and str.isdigit() accepts non-ASCII digits such as U+0663.
+    if not text.isascii():
+        raise CronSyntaxError(f"non-ASCII character in {text!r}")
+    stripped = text.strip(" \t\r\n")
     if stripped.startswith("@"):
         macro = stripped.lower()
         if macro not in MACROS:
             raise CronSyntaxError(f"unknown macro {stripped!r}")
         stripped = MACROS[macro]
-    parts = stripped.split()
+    parts = re.split(r"[ \t]+", stripped) if stripped else []
     if len(parts) != 5:
         raise CronSyntaxError(f"expected 5 fields, got {len(parts)} in {text!r}")
     values = [_parse_field(part, spec) for part, spec in zip(parts, FIELDS, strict=True)]
@@ -96,7 +101,9 @@ def _parse_item(item: str, spec: FieldSpec) -> range:
     base, slash, step_text = item.partition("/")
     step = 1
     if slash:
-        step = _parse_number(step_text, spec, what="step", check_range=False)
+        if not step_text.isdigit():  # names are not allowed as steps (BUG-7)
+            raise CronSyntaxError(f"{spec.name}: invalid step {step_text!r}")
+        step = int(step_text)
         if step == 0:
             raise CronSyntaxError(f"{spec.name}: step must be at least 1 in {item!r}")
     if base == "*":
