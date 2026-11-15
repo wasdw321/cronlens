@@ -204,3 +204,10 @@ def test_bug5_bug6_non_ascii_input_is_a_syntax_error(text: str) -> None:
 def test_bug7_names_are_not_allowed_as_steps(text: str) -> None:
     with pytest.raises(CronSyntaxError, match="step"):
         parse(text)
+
+
+@pytest.mark.parametrize("text", ["1" * 5000 + " * * * *", "*/" + "9" * 5000 + " * * * *"])
+def test_bug8_huge_numbers_are_a_syntax_error(text: str) -> None:
+    # Found in review (REV-5): int() refuses over 4,300 digits with a plain ValueError.
+    with pytest.raises(CronSyntaxError):
+        parse(text)

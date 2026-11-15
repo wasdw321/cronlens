@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+MAX_DIGITS = 4  # no field value or useful step needs more digits
+
 
 class CronSyntaxError(ValueError):
     """Raised for any invalid cron expression. The message names the field and the token."""
@@ -101,7 +103,8 @@ def _parse_item(item: str, spec: FieldSpec) -> range:
     base, slash, step_text = item.partition("/")
     step = 1
     if slash:
-        if not step_text.isdigit():  # names are not allowed as steps (BUG-7)
+        # Digits only: names are not steps (BUG-7); length cap stops int() overflow (BUG-8).
+        if not step_text.isdigit() or len(step_text) > MAX_DIGITS:
             raise CronSyntaxError(f"{spec.name}: invalid step {step_text!r}")
         step = int(step_text)
         if step == 0:
@@ -126,7 +129,7 @@ def _parse_number(
     upper = token.upper()
     if upper in spec.names:
         return spec.names[upper]
-    if not token.isdigit():
+    if not token.isdigit() or len(token) > MAX_DIGITS:  # BUG-8: huge numbers
         raise CronSyntaxError(f"{spec.name}: invalid {what} {token!r}")
     value = int(token)
     if check_range and not spec.low <= value <= spec.high:

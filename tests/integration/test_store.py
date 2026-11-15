@@ -138,3 +138,11 @@ def test_rr3_write_failure_raises_store_unavailable(tmp_path: Path) -> None:
     switch.active = False
     store.add_job("job", "* * * * *", "UTC", T0)  # recovers once the fault clears
     assert switch.failures == 1
+
+
+def test_bug9_claim_for_a_job_deleted_meanwhile_returns_false(store: JobStore) -> None:
+    # Found in review (REV-6): the scheduler lists jobs, then claims runs. If the job is deleted
+    # in between, the foreign key fails; the tick must not crash.
+    store.add_job("gone", "* * * * *", "UTC", T0)
+    store.delete_job("gone")
+    assert store.claim_run("gone", T0, T0, 0) is False

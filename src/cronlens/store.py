@@ -161,12 +161,15 @@ class JobStore:
         self, name: str, scheduled_for: datetime, fired_at: datetime, skipped: int
     ) -> bool:
         """Record a run *before* it executes. False if it was already recorded (FR-D2)."""
-        with self._db() as db:
-            cursor = db.execute(
-                "INSERT INTO runs (job, scheduled_for, fired_at, status, skipped) "
-                "VALUES (?, ?, ?, 'running', ?) ON CONFLICT DO NOTHING",
-                (name, _to_text(scheduled_for), _to_text(fired_at), skipped),
-            )
+        try:
+            with self._db() as db:
+                cursor = db.execute(
+                    "INSERT INTO runs (job, scheduled_for, fired_at, status, skipped) "
+                    "VALUES (?, ?, ?, 'running', ?) ON CONFLICT DO NOTHING",
+                    (name, _to_text(scheduled_for), _to_text(fired_at), skipped),
+                )
+        except sqlite3.IntegrityError:
+            return False  # job deleted after the scheduler listed it (BUG-9): nothing to run
         return bool(cursor.rowcount == 1)
 
     def finish_run(
