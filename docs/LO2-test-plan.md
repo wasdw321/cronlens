@@ -4,7 +4,7 @@
 > iteration. The change log at the bottom records what changed and **why**; each version matches a
 > git tag, so the plan can be read alongside the code it described.
 
-## Current version: v3 (tag `v0.4-system`)
+## Current version: v5 (final, tag `v1.0-submission`)
 
 ### Approach
 
@@ -55,6 +55,55 @@ iterations once there is working code to measure. *(v2: QR-2 was brought forward
 | Infinite search for impossible dates | Medium | FR-S5 search horizon, explicit test for `0 0 30 2 *` |
 | DST handling | Medium | Integration tests on real transition dates |
 
+## Instrumentation (2.3)
+
+What the plan relies on to observe the system. None of it changes behaviour when switched off.
+
+| Instrument | What it observes | Serves | How it is switched on |
+|---|---|---|---|
+| API request log (`cronlens.api`, `src/cronlens/api.py`) | One `key=value` line per request: `method= path= status= ms=`, written in a `finally` block so it appears even after an error; unhandled exceptions also logged with stack trace | RR-2 (no 500, no dropped connection), QR-4 (per-request latency), SR-1 | Standard `logging`; `cronlens serve` configures INFO level. Silent in tests unless pytest shows captured logs |
+| Scheduler log (`cronlens.scheduler`, `src/cronlens/scheduler.py`) | Per tick: `tick now= fired= failed= errors=`. Per job run: `job= scheduled_for= status= skipped=`. Errors: `tick aborted: cannot list jobs`, `job=… not run`, `job=… ran but status not saved` | FR-D1–D5 (what fired, what was skipped, record-before-run), RR-3 | As above (`cronlens serve`). The CLI's default runner also logs `RUN job= scheduled_for=` (`cronlens.jobs`) |
+| `FakeClock` (`tests/doubles.py`) | Controls time: tests set or advance "now" | FR-D (catch-up, skipping), FR-T (DST dates), deterministic system tests | Injected through the clock parameter of the scheduler and `make_server` |
+| `SpyRunner` | Records every `(job, scheduled_for)` executed; can be told to fail chosen jobs | FR-D1 (exactly once), FR-D4 (one failing job does not stop others), model-based scheduler test | Passed as the scheduler's runner |
+| `FaultSwitch` + `FaultyConnection` | Injects `sqlite3.OperationalError` for SQL matching a pattern, optionally only N times; counts `failures` | RR-3 (503 then recovery), FR-D5 (no run if the claim fails) | `JobStore(..., connect=faulty_connect(switch))`; the `api` fixture in `tests/conftest.py` always wires it, tests set `switch.active` |
+| Reference oracle (`tests/oracle.py`) | The minute-stepping search frozen at `v0.3-search` (+ BUG-1 fix); shares only `matches()` and `get_zone()` with product code | FR-S3, QR-1; made the QR-2 optimisation safe | Imported by property and differential tests; `tools/reliability.py` for the statistical run |
+| Hypothesis profiles (`tests/conftest.py`) | How many generated cases each property/fuzz test runs: dev 100, ci 400, nightly 5,000, mutation 150 (derandomised) | Plans test effort per context (RR-1, QR-1, QR-5) | `HYPOTHESIS_PROFILE` environment variable; CI sets `ci` |
+| Coverage (pytest-cov, branch) | Statement and branch coverage across unit, integration+system and property/differential/fuzz stages (appended) | QR-5 (≥ 95% branch) | `--cov=cronlens --cov-branch`; gate `coverage report --fail-under=95` |
+| Mutation tool (`tools/mutation.py`) | Whether tests kill AST mutants (AOR, ROR, LCR, UOI, constants, return removal); surviving mutants listed | QR-5 (≥ 90% mutation score) | Run by hand or in the nightly CI job; custom tool because mutmut 3 needs `fork()` (no Windows) |
+| Benchmarks (`tools/bench.py`, `tools/bench_scheduler.py`, `tools/loadtest.py`) | Latency distributions with percentiles and bootstrap 95% CIs; load test also checks errors and lost writes | QR-2, QR-3, QR-4 | Run by hand (JSON in `evidence/bench/`, `evidence/loadtest.json`); CI stage 6 with `tools/check_targets.py --margin 2` |
+| CI runner log (`ci/run_pipeline.py`) | Per stage: command, duration, exit code, output tail, plus commit, branch and dirty files | Reproducibility of every claim in the evidence folder | `python ci/run_pipeline.py LABEL` writes `evidence/ci/LABEL.log`; mirrors `.github/workflows/ci.yml` |
+
+## Evaluation of the plan and instrumentation (2.2, 2.4)
+
+**What the plan got right**
+
+- Keeping the minute-stepping search as an oracle (decided in v2, implemented in iteration 6) paid
+  off at v5: the fast search was accepted because the unchanged property and differential tests
+  still passed, not because it looked right.
+- Putting Windows in the CI matrix (v3) was justified by BUG-2 and BUG-3, which never appear on Linux.
+- Planning test effort through Hypothesis profiles made the cost of each context explicit.
+
+**What the plan got wrong**
+
+- The QR-3 target (250 ms per tick over 1,000 jobs) was set without a prototype measurement. It was
+  missed (median 495.5 ms) and could not be fixed within the time budget.
+- Plan v1 had no code-review step. BUG-5 to BUG-9 were found by review only at v0.5–v0.6; static
+  analysis found none of them. Review should have been planned per iteration from v1.
+- Fuzzing found BUG-6 at the nightly profile (5,000 cases); at CI scale (400) only one run failed
+  on it, so ordinary pushes would mostly have missed it. Profile size is a test-design decision, not a detail, and the plan should say which
+  defects each profile is expected to catch.
+- The BUG-3 fix treated one symptom (BUG-4 followed). The plan had no "same cause elsewhere?" step
+  until v4.
+
+**Instrumentation gaps**
+
+- No counters inside the search (candidates examined, fields skipped). The QR-3 miss could only be
+  explained by profiling, not from the logs.
+- No test asserts on the log output, so a change to the log format or a missing log line would go
+  unnoticed. Logs are evidence for a human, not an oracle.
+- The scheduler log gives counts per tick but no tick duration, so QR-3 is measured only by the
+  benchmark, not in operation.
+
 ## Change log
 
 | Version | Tag | Change | Reason |
@@ -62,3 +111,5 @@ iterations once there is working code to measure. *(v2: QR-2 was brought forward
 | v1 | `v0.1-plan` | Initial plan | Written before any code |
 | v2 | `v0.3-search` | Added iterations 6 and 7. The minute-stepping search is kept permanently as a **test oracle**, not thrown away. | `tools/bench.py` showed the simple search misses QR-2 by a wide margin (median 11 ms vs 0.5 ms; worst case 1.19 s vs 50 ms; `evidence/bench/v0.3-naive.json`). Optimising is risky (month/leap-year roll-over), so it is postponed until property-based and differential tests exist that would catch a wrong optimisation. |
 | v3 | `v0.4-system` | (a) Every time comparison in tests and code must be done in UTC; added as a review rule. (b) Fuzzing of the API added to iteration 6. (c) CI must run on Windows as well as Linux. (d) Flaky tests are investigated, never re-run until green. | (a) BUG-1, TD-1 and TD-2 all came from Python comparing same-zone datetimes by wall time. (b) BUG-2 showed that hand-picked inputs miss crash paths; only a payload with a `"` found it. (c) BUG-2 and BUG-3 only appear on Windows (file-path zone lookup; TCP reset on close), so a Linux-only pipeline would never have seen them. (d) BUG-3 first appeared as a one-off failure; reproducing it with larger bodies showed a real defect. |
+| v4 | `v0.5-oracles` | Iteration 6 carried out: property-based tests (P1–P4 against the brute-force oracle), metamorphic tests (M1–M3), differential tests against croniter, fuzzing, and a stateful model-based scheduler test. Hypothesis profiles dev 100 / ci 400 / nightly 5,000 / mutation 150 (derandomised), so effort is planned per context. Risk-based code review of parser, scheduler and API added. New steps: after each fix, search for the same cause elsewhere; review before mutation testing. | Results: BUG-4 (fuzzing; API body reset — the BUG-3 fix had treated a symptom); oracle defect ORC-1 in croniter; divergences D1 (restricted-field rule) and D3 (SPEC-1: FR-P2 ambiguity, day-of-week maximum 7); TD-3. Review found BUG-5 to BUG-9 and REV-4; static analysis found none of them. BUG-4 motivated the "same cause elsewhere?" step; the review findings showed review must come before mutation, or mutation effort is spent on code that is about to change. |
+| v5 | `v0.6-fast` / `v1.0-submission` | Iteration 7 carried out: a field-skipping search replaced the minute loop. The minute loop is kept as the test oracle (`tests/oracle.py`). Instrumentation and evaluation sections added. | The optimisation was verified by the unchanged property and differential tests. Benchmark (2,000 cases): naive median 11.08 ms, p99 742.7 ms, max 1,189 ms → fast median 0.011 ms, p99 0.126 ms, max 27.8 ms (QR-2 met). QR-3: tick over 1,000 jobs median 495.5 ms, p95 696 ms against a 250 ms target: **missed**. Each tick does one `next_run` per job plus one SQLite write per job; not fixed within the time budget, analysed in LO4. QR-4 met: 20 clients × 50 requests, 0 errors, 0 lost writes, p95 83.5 ms (95% CI 77.2–87.4). |

@@ -97,6 +97,11 @@ class JobStore:
         with self._db() as db:
             db.executescript(SCHEMA)
             db.execute("PRAGMA foreign_keys = ON")
+        # WAL + synchronous=NORMAL: a commit survives a process crash (FR-D2's failure model)
+        # but not power loss; cuts the per-commit fsync that dominated a tick (QR-3, v0.7).
+        with self._lock:
+            self._conn.execute("PRAGMA journal_mode = WAL")
+            self._conn.execute("PRAGMA synchronous = NORMAL")
 
     @contextmanager
     def _db(self) -> Iterator[Any]:
@@ -149,6 +154,12 @@ class JobStore:
         return bool(cursor.rowcount)
 
     # --- runs -----------------------------------------------------------------------------
+
+    def last_scheduled_all(self) -> dict[str, datetime]:
+        """Latest recorded scheduled time for every job with runs: one query per tick (QR-3)."""
+        with self._db() as db:
+            rows = db.execute("SELECT job, MAX(scheduled_for) FROM runs GROUP BY job").fetchall()
+        return {name: _from_text(text) for name, text in rows}
 
     def last_scheduled(self, name: str) -> datetime | None:
         with self._db() as db:

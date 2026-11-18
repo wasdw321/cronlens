@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass
 
@@ -61,6 +62,7 @@ class CronExpr:
     dow_restricted: bool
 
 
+@functools.lru_cache(maxsize=4096)  # CronExpr is frozen, so sharing is safe (QR-3)
 def parse(text: str) -> CronExpr:
     """Parse ``text`` into a :class:`CronExpr` or raise :class:`CronSyntaxError`."""
     # ASCII only (BUG-6): str.strip()/split() would also accept non-ASCII whitespace such as

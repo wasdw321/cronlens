@@ -77,12 +77,13 @@ class Scheduler:
         report = TickReport()
         try:
             jobs = self._store.list_jobs()
+            last = self._store.last_scheduled_all()
         except StoreUnavailableError as exc:
             log.error("tick aborted: cannot list jobs: %s", exc)
             report.errors.append(f"*: {exc}")
             return report
         for job in jobs:
-            self._tick_job(job, now, report)
+            self._tick_job(job, last.get(job.name), now, report)
         log.info(
             "tick now=%s fired=%d failed=%d errors=%d",
             now.isoformat(),
@@ -92,9 +93,9 @@ class Scheduler:
         )
         return report
 
-    def _tick_job(self, job: Job, now: datetime, report: TickReport) -> None:
+    def _tick_job(self, job: Job, last: datetime | None, now: datetime, report: TickReport) -> None:
         try:
-            since = self._store.last_scheduled(job.name) or job.created_at
+            since = last or job.created_at
             due = latest_due(job, since, now)
             if due is None:
                 return

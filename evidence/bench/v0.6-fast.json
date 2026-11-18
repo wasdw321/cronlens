@@ -1,0 +1,28 @@
+{
+  "label": "v0.6-fast",
+  "cases": 2000,
+  "seed": 2026,
+  "machine": "Intel64 Family 6 Model 158 Stepping 13, GenuineIntel / Python 3.12.10",
+  "median_ms": 0.0106,
+  "median_ci95_ms": [
+    0.0105,
+    0.0107
+  ],
+  "p99_ms": 0.1261,
+  "p99_ci95_ms": [
+    0.0814,
+    0.1396
+  ],
+  "max_ms": 27.77,
+  "worst_cases_ms": {
+    "0 0 29 2 *": 0.117,
+    "0 0 30 2 *": 0.139,
+    "0 0 31 4 *": 0.139,
+    "59 23 31 12 *": 0.026
+  },
+  "targets": {
+    "median_ms": 0.5,
+    "p99_ms": 5,
+    "worst_ms": 50
+  }
+}
