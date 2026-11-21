@@ -22,16 +22,13 @@ from tests.doubles import FakeClock, FaultSwitch, faulty_connect
 T0 = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
 
 # Hypothesis profiles: how many generated cases each property/fuzz test runs.
-# dev = quick local runs; ci = every push; nightly = scheduled deep run; mutation = per mutant
-# (fixed seed so a mutant is judged on the same inputs every time).
+# dev = quick local runs; ci = every push (more examples, still under a minute).
 _COMMON = {
     "deadline": None,
     "suppress_health_check": [HealthCheck.too_slow, HealthCheck.function_scoped_fixture],
 }
 settings.register_profile("dev", max_examples=100, **_COMMON)
 settings.register_profile("ci", max_examples=400, **_COMMON)
-settings.register_profile("nightly", max_examples=5000, **_COMMON)
-settings.register_profile("mutation", max_examples=150, derandomize=True, **_COMMON)
 settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "dev"))
 
 

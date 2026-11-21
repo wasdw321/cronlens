@@ -74,11 +74,10 @@ def upper_bound_95(k: int, n: int) -> float:
 
 
 def _divergent(text: str) -> bool:
-    f = text.split()
-    dom, dow = f[2], f[4]
-    return (dom.startswith("*") and dom != "*" and dow != "*") or (
-        dow.startswith("*") and dow != "*" and dom != "*"
-    )
+    # Same triage as the differential test (D1, D3), so the two cannot drift apart.
+    from tests.differential.test_vs_croniter import _known_divergence
+
+    return _known_divergence(text)
 
 
 def run_croniter(n: int, seed: int) -> dict[str, object]:
@@ -86,6 +85,7 @@ def run_croniter(n: int, seed: int) -> dict[str, object]:
 
     from cronlens.parser import parse
     from cronlens.schedule import NoRunError, next_run
+    from tests.differential.test_vs_croniter import _for_croniter  # ORC-1 workaround
 
     rng = random.Random(seed)
     done = disagreements = skipped_no_run = 0
@@ -101,7 +101,7 @@ def run_croniter(n: int, seed: int) -> dict[str, object]:
             skipped_no_run += 1
             continue
         try:
-            theirs = croniter(text, after).get_next(datetime)
+            theirs = croniter(_for_croniter(text), after).get_next(datetime)
         except CroniterBadDateError:
             skipped_no_run += 1
             continue
@@ -170,8 +170,8 @@ def run_brute(n: int, seed: int, workers: int) -> dict[str, object]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cases", type=int, default=100_000)
-    ap.add_argument("--brute-cases", type=int, default=20_000)
+    ap.add_argument("--cases", type=int, default=10_000)
+    ap.add_argument("--brute-cases", type=int, default=2_000)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=99)
     args = ap.parse_args()

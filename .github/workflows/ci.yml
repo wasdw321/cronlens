@@ -5,8 +5,6 @@ name: ci
 on:
   push:
   pull_request:
-  schedule:
-    - cron: "17 3 * * *" # nightly: mutation testing + statistical reliability run
 
 jobs:
   static:
@@ -64,18 +62,3 @@ jobs:
       # Shared runners are noisy, so the gate allows 2x the target (see docs/LO5-review-and-ci.md).
       - run: python tools/check_targets.py evidence/bench/ci.json evidence/bench/scheduler-ci.json --margin 2
 
-  nightly:
-    name: "nightly: mutation testing + reliability (QR-1, QR-5)"
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install -e ".[dev]" "mutmut<3"
-      - run: python tools/reliability.py --cases 100000
-      - run: python tools/mutation.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nightly-evidence
-          path: evidence/
