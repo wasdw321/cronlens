@@ -1,0 +1,28 @@
+pipeline run: red-coverage-gate
+started:      2026-12-11T09:15:38+00:00
+commit:       82abde5 (drop mutation tool and nightly fuzz job (test plan v6 scope cut))
+branch:       HEAD
+dirty files:  none
+
+[PASS] 1 static analysis  (3.4s)
+[PASS] 2 unit  (3.2s)
+[PASS] 3 integration + system  (31.0s)
+[PASS] 4 property, differential, fuzz  (85.1s)
+[FAIL] 5 coverage gate  (0.4s)
+       command: python.exe -m coverage report --fail-under=95
+       | Name                        Stmts   Miss Branch BrPart  Cover
+       | -------------------------------------------------------------
+       | src\cronlens\__init__.py        0      0      0      0   100%
+       | src\cronlens\__main__.py        3      3      0      0     0%
+       | src\cronlens\api.py           197     12     44      3    94%
+       | src\cronlens\cli.py            71     71     10      0     0%
+       | src\cronlens\clock.py           8      1      0      0    88%
+       | src\cronlens\parser.py         79      0     30      0   100%
+       | src\cronlens\schedule.py       81      0     32      0   100%
+       | src\cronlens\scheduler.py      91     10     16      2    89%
+       | src\cronlens\store.py         109      0      2      0   100%
+       | -------------------------------------------------------------
+       | TOTAL                         639     97    134      5    86%
+       | Coverage failure: total of 86 is less than fail-under=95
+
+PIPELINE FAILED: later stages not run

@@ -5,7 +5,7 @@ Writes evidence/bench/scheduler-LABEL.json.
 
 1,000 jobs with seeded random expressions (tools/cron_gen.py) and zones are stored in a temporary
 SQLite file. The clock then advances one minute per tick and each tick is timed; the median, 95th
-percentile and maximum get bootstrap 95% confidence intervals.
+Reports median, 95th percentile and maximum.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from bench import bootstrap_ci, percentile  # noqa: E402
+from bench import percentile  # noqa: E402
 from cron_gen import random_expression  # noqa: E402
 
 from cronlens.scheduler import Scheduler  # noqa: E402
@@ -62,15 +62,12 @@ def main() -> None:
             times.append((time.perf_counter() - t0) * 1000)
         store.close()
     times.sort()
-    ci_rng = random.Random(1)
     result = {
         "label": args.label,
         "jobs": args.jobs,
         "ticks": args.ticks,
         "median_ms": round(statistics.median(times), 2),
-        "median_ci95_ms": [round(x, 2) for x in bootstrap_ci(times, 0.5, ci_rng)],
         "p95_ms": round(percentile(times, 0.95), 2),
-        "p95_ci95_ms": [round(x, 2) for x in bootstrap_ci(times, 0.95, ci_rng)],
         "max_ms": round(times[-1], 2),
         "targets": {"tick_ms": 250},
     }

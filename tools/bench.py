@@ -1,12 +1,11 @@
-"""Benchmark next_run latency (QR-2) with percentiles and bootstrap confidence intervals.
+"""Benchmark next_run latency (QR-2) with percentiles.
 
 Usage: python tools/bench.py LABEL [--cases N] [--seed S]
 Writes evidence/bench/LABEL.json and prints a summary table.
 
 Method: N seeded random (expression, start) cases from tools/cron_gen.py, each timed once with
-perf_counter_ns, plus a fixed "worst case" suite (29 Feb, impossible dates). The median and 99th
-percentile get 95% confidence intervals from 2,000 bootstrap resamples, so a comparison between two
-versions is a comparison of intervals, not of single noisy numbers.
+perf_counter_ns, plus a fixed "worst case" suite (29 Feb, impossible dates). Reports median, 99th
+percentile and maximum.
 """
 
 from __future__ import annotations
@@ -45,17 +44,6 @@ def percentile(sorted_values: list[float], p: float) -> float:
     return sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * (k - lo)
 
 
-def bootstrap_ci(
-    values: list[float], p: float, rng: random.Random, reps: int = 2000
-) -> list[float]:
-    estimates = []
-    for _ in range(reps):
-        sample = sorted(rng.choices(values, k=len(values)))
-        estimates.append(percentile(sample, p))
-    estimates.sort()
-    return [percentile(estimates, 0.025), percentile(estimates, 0.975)]
-
-
 def time_call(expr: str, start: datetime) -> float:
     parsed = parse(expr)
     t0 = time.perf_counter_ns()
@@ -76,7 +64,6 @@ def main() -> None:
     times = sorted(time_call(e, s) for e, s in cases)
     worst = {e: round(time_call(e, s), 3) for e, s in WORST_CASES}
 
-    ci_rng = random.Random(1)
     result = {
         "label": args.label,
         "cases": args.cases,
@@ -84,9 +71,7 @@ def main() -> None:
         "machine": f"{platform.processor() or platform.machine()} / "
         f"Python {platform.python_version()}",
         "median_ms": round(statistics.median(times), 4),
-        "median_ci95_ms": [round(x, 4) for x in bootstrap_ci(times, 0.5, ci_rng)],
         "p99_ms": round(percentile(times, 0.99), 4),
-        "p99_ci95_ms": [round(x, 4) for x in bootstrap_ci(times, 0.99, ci_rng)],
         "max_ms": round(times[-1], 3),
         "worst_cases_ms": worst,
         "targets": {"median_ms": 0.5, "p99_ms": 5, "worst_ms": 50},

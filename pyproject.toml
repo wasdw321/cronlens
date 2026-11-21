@@ -41,3 +41,8 @@ mypy_path = "src"
 
 [tool.ruff.lint.isort]
 known-first-party = ["cronlens", "tests"]
+
+[tool.coverage.run]
+source = ["cronlens"]
+branch = true
+patch = ["subprocess"]

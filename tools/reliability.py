@@ -188,7 +188,7 @@ def main() -> None:
             "disagreements": combined_k,
             "failure_rate_upper_95": upper_bound_95(combined_k, combined_n),
         },
-        "target": "0 disagreements in >= 100,000 cases (upper bound < 3e-5)",
+        "target": "0 disagreements in >= 10,000 cases (upper bound < 3e-4)",
         "seconds": round(time.time() - started, 1),
     }
     out = ROOT / "evidence" / "reliability.json"

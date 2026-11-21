@@ -3,15 +3,7 @@
   "jobs": 1000,
   "ticks": 30,
   "median_ms": 20.21,
-  "median_ci95_ms": [
-    19.88,
-    20.46
-  ],
   "p95_ms": 33.33,
-  "p95_ci95_ms": [
-    20.83,
-    34.08
-  ],
   "max_ms": 34.08,
   "targets": {
     "tick_ms": 250
