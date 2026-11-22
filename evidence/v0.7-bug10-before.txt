@@ -1,0 +1,6 @@
+1 failed, 41 deselected, 1 warning in 3.39s
+1 passed, 41 deselected in 2.38s
+1 passed, 41 deselected in 1.25s
+1 passed, 41 deselected in 0.91s
+1 passed, 41 deselected in 1.27s
+1 passed, 41 deselected in 1.16s

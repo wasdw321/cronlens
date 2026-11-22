@@ -52,6 +52,13 @@ def _iso(t: datetime) -> str:
     return t.isoformat()
 
 
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    # The default listen backlog is 5: with 20 clients connecting at once, Windows refused
+    # connections (BUG-10, found by the QR-4 concurrency test).
+    request_queue_size = 128
+
+
 class Handler(BaseHTTPRequestHandler):
     store: JobStore
     clock: Clock
@@ -263,6 +270,4 @@ def _job_json(job: Any) -> dict[str, str]:
 def make_server(store: JobStore, clock: Clock, host: str, port: int) -> ThreadingHTTPServer:
     """Build (but do not start) a threaded server bound to ``host:port`` (port 0 = any free)."""
     handler = type("BoundHandler", (Handler,), {"store": store, "clock": clock})
-    server = ThreadingHTTPServer((host, port), handler)
-    server.daemon_threads = True
-    return server
+    return _Server((host, port), handler)
