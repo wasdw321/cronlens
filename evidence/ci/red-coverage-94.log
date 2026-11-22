@@ -1,0 +1,28 @@
+pipeline run: red-coverage-94
+started:      2026-12-11T09:15:38+00:00
+commit:       f16be8f (BUG-10 raise HTTP listen backlog (QR-4 test refused connections under load))
+branch:       HEAD
+dirty files:  none
+
+[PASS] 1 static analysis  (3.3s)
+[PASS] 2 unit  (3.2s)
+[PASS] 3 integration + system  (33.8s)
+[PASS] 4 property, differential, fuzz  (91.8s)
+[FAIL] 5 coverage gate  (0.4s)
+       command: python.exe -m coverage report --fail-under=95
+       | Name                        Stmts   Miss Branch BrPart  Cover
+       | -------------------------------------------------------------
+       | src\cronlens\__init__.py        0      0      0      0   100%
+       | src\cronlens\__main__.py        3      0      0      0   100%
+       | src\cronlens\api.py           198     12     44      3    94%
+       | src\cronlens\cli.py            71     19     10      1    73%
+       | src\cronlens\clock.py           8      1      0      0    88%
+       | src\cronlens\parser.py         79      0     30      0   100%
+       | src\cronlens\schedule.py       81      0     32      0   100%
+       | src\cronlens\scheduler.py      91     10     16      2    89%
+       | src\cronlens\store.py         109      0      2      0   100%
+       | -------------------------------------------------------------
+       | TOTAL                         640     42    134      6    94%
+       | Coverage failure: total of 94 is less than fail-under=95
+
+PIPELINE FAILED: later stages not run

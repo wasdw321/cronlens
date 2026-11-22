@@ -236,3 +236,14 @@ def test_bug4_requests_with_unexpected_bodies_get_a_reply(api: Api, method: str,
     for _ in range(10):
         status, body = api.request(method, path, raw=b"{}" * 200)
         assert status < 500
+
+
+@pytest.mark.parametrize("length", ["abc", "-5"])
+def test_sr1_invalid_content_length_is_400(api: Api, length: str) -> None:
+    # Found uncovered by the coverage gate: a bad Content-Length header must be a 400, not a 500.
+    import socket
+
+    with socket.create_connection((api.host, api.port), timeout=5) as sock:
+        sock.sendall(f"POST /jobs HTTP/1.1\r\nHost: x\r\nContent-Length: {length}\r\n\r\n".encode())
+        reply = sock.recv(4096).decode()
+    assert reply.startswith("HTTP/1.0 400") or reply.startswith("HTTP/1.1 400"), reply

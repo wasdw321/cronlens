@@ -166,3 +166,48 @@ def test_job_in_local_zone_fires_once_across_fall_back(h: Harness) -> None:
     flat = [f for tick in fired for f in tick]
     assert len(flat) == 1
     assert flat[0][1].astimezone(UTC) == datetime(2026, 10, 25, 0, 30, tzinfo=UTC)
+
+
+# --- error paths found uncovered by the coverage gate (evidence/ci/red-coverage-94.log) ---------
+
+
+class _StubStore:
+    """Stub store that fails in a chosen method; enough of JobStore for Scheduler.tick()."""
+
+    def __init__(self, fail_in: str) -> None:
+        from cronlens.store import Job
+
+        self.fail_in = fail_in
+        self.job = Job("j", "* * * * *", "UTC", T0)
+
+    def _maybe_fail(self, method: str) -> None:
+        from cronlens.store import StoreUnavailableError
+
+        if method == self.fail_in:
+            raise StoreUnavailableError("disk on fire")
+
+    def list_jobs(self) -> list[object]:
+        self._maybe_fail("list_jobs")
+        return [self.job]
+
+    def last_scheduled_all(self) -> dict[str, datetime]:
+        return {}
+
+    def claim_run(self, *args: object) -> bool:
+        return True
+
+    def finish_run(self, *args: object) -> None:
+        self._maybe_fail("finish_run")
+
+
+def test_rr3_tick_aborts_cleanly_when_jobs_cannot_be_listed() -> None:
+    spy = SpyRunner()
+    report = Scheduler(_StubStore("list_jobs"), FakeClock(T0 + timedelta(minutes=5)), spy).tick()  # type: ignore[arg-type]
+    assert spy.calls == [] and report.fired == [] and report.errors == ["*: disk on fire"]
+
+
+def test_rr3_job_runs_but_failed_status_write_is_reported() -> None:
+    spy = SpyRunner()
+    report = Scheduler(_StubStore("finish_run"), FakeClock(T0 + timedelta(minutes=5)), spy).tick()  # type: ignore[arg-type]
+    assert len(spy.calls) == 1
+    assert report.errors == ["j: disk on fire"]
