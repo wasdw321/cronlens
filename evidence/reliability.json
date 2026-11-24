@@ -1,0 +1,27 @@
+{
+  "seed": 99,
+  "runs": [
+    {
+      "oracle": "croniter (UTC)",
+      "cases": 10000,
+      "disagreements": 0,
+      "no_run_cases_not_counted": 46,
+      "examples": [],
+      "failure_rate_upper_95": 0.00029952835977664627
+    },
+    {
+      "oracle": "brute force (all zones)",
+      "cases": 2000,
+      "disagreements": 0,
+      "examples": [],
+      "failure_rate_upper_95": 0.0014967448951882512
+    }
+  ],
+  "combined": {
+    "cases": 12000,
+    "disagreements": 0,
+    "failure_rate_upper_95": 0.0002496131975701088
+  },
+  "target": "0 disagreements in >= 10,000 cases (upper bound < 3e-4)",
+  "seconds": 26.9
+}
