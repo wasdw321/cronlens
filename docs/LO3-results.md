@@ -48,7 +48,7 @@ From `evidence/coverage.txt`:
 The total was 86%. `cli.py` and `__main__.py` showed 0% because `tests/system/test_cli.py` runs the
 CLI as a subprocess, which coverage did not measure. I enabled coverage's subprocess patch in
 `pyproject.toml` (LO5 5.4).
-<!-- FILL: final total after subprocess coverage -->
+After the fix and four new error-path tests the total is **95%** (statement + branch, 191 tests; `evidence/coverage.txt`). `cli.py` stays at 73% because the `serve` test kills the server process, so the server loop never writes its coverage data.
 
 ### Defects found, by technique
 

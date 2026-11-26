@@ -9,7 +9,7 @@ The targets are the ones fixed in `docs/LO1-requirements.md` before testing. Res
 |---|---|---|---|
 | G1 | **No mutation testing.** I dropped it in plan v6 to keep within the time available; mutmut 3 also needs `fork()`, which Windows does not have. | QR-5 has no measure of whether the tests would notice a fault. Review found BUG-5 to BUG-8 in `parser.py` at 100% coverage, which is what mutation testing is meant to expose. | `docs/bug-log.md`; `evidence/coverage.txt` |
 | G2 | **Coverage is not correctness.** | The coverage figure says what ran, not what was checked (LO3 3.4). | LO3 3.4 |
-| G3 | **CLI not measured by coverage until the end.** `cli.py` and `__main__.py` showed 0% because `test_cli.py` runs them in a subprocess. Fixed by enabling coverage's subprocess patch in `pyproject.toml`. | Until the fix, the 86% total under-reported what was tested and could hide a CLI branch that really is untested. <!-- FILL: final total after subprocess coverage --> | `evidence/ci/red-coverage-gate.log` |
+| G3 | **CLI not measured by coverage until the end.** `cli.py` and `__main__.py` showed 0% because `test_cli.py` runs them in a subprocess. Fixed by enabling coverage's subprocess patch in `pyproject.toml`. | Until the fix, the 86% total under-reported what was tested and could hide a CLI branch that really is untested. Final total 95%; `cli.py` stays at 73% because the killed `serve` process never writes coverage data. | `evidence/ci/red-coverage-gate.log` |
 | G4 | **DST tested on a handful of zones.** Hand-written cases cover London, New York and Lord Howe; properties sample 9 zones (`tests/strategies.py`). | Zones with unusual rules, such as Europe/Dublin's negative DST, are not covered, and the 9 sampled zones get no hand-checked expected values. | `tests/integration/test_timezones.py` |
 | G5 | **croniter cannot judge every input.** ORC-1 is a croniter bug, D1 and D3 are excluded divergences, and D2 limits the comparison to UTC. | For day fields containing `*` (D1), day-of-week steps reaching 7 (D3) and any non-UTC zone, the only check is my own oracle. | `tests/differential/test_vs_croniter.py` header |
 | G6 | **Common-mode failure in the brute-force oracle.** `tests/oracle.py` uses the product's parser (`CronExpr`), `matches()` and `get_zone()`. | A parser or matching defect would appear in both, and the property tests would still pass. | `tests/oracle.py` docstring |
@@ -39,7 +39,7 @@ The targets are the ones fixed in `docs/LO1-requirements.md` before testing. Res
 | QR-2 | median 0.011 ms, p99 0.126 ms, max 27.8 ms at `v0.6-fast`; 11.08 / 742.7 / 1,189 ms at `v0.3-search` | Met after rework |
 | QR-3 | p95 33.3 ms at `v0.7-qr3`; 696 ms at `v0.6-fast` | Met after rework, with the G11 trade-off |
 | QR-4 | 0 errors, 0 lost writes, p95 83.5 ms | Met, but see G13 |
-| QR-5 | 86% before the subprocess fix; parser, schedule, store 100%; api 94%; scheduler 89%; clock 88%. <!-- FILL: final total after subprocess coverage --> | <!-- FILL --> |
+| QR-5 | 86% before the subprocess fix; parser, schedule, store 100%; api 94%; scheduler 89%; clock 88%. Final total 95%; `cli.py` stays at 73% because the killed `serve` process never writes coverage data. | Met, with no margin (`evidence/ci/green.log`) |
 
 QR-2 and QR-3 were missed on first measurement and met only after profiling. I set QR-3 without
 measuring a prototype; LO2 records that as a planning mistake.

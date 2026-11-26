@@ -97,14 +97,15 @@ The QR-1 reliability run (`tools/reliability.py`, 26.9 s) I run by hand, not in 
 
 ## 5.4 Demonstrating the pipeline works
 
-The first two local pipeline runs failed, each for a real reason, and each was fixed before the next run.
+The first three local pipeline runs failed, each for a real reason, and each was fixed before the next run.
 
 | Run | Commit | Result | Cause and fix |
 |---|---|---|---|
 | 1, `evidence/ci/red-coverage-gate.log` | `82abde5` | Stages 1–4 pass; **stage 5 coverage gate fails at 86%**; stage 6 not run | `cli.py` and `__main__.py` at 0%: `test_cli.py` runs the CLI as a subprocess, which coverage did not measure. Fixed in `5af4e12` by enabling coverage's subprocess patch (`patch = ["subprocess"]` under `[tool.coverage.run]` in `pyproject.toml`). |
-| 2, `evidence/ci/green.log` | <!-- FILL: commit --> | <!-- FILL: stage durations and "PIPELINE PASSED" --> | <!-- FILL: coverage total --> |
+| 2, `evidence/ci/red-coverage-94.log` | `f16be8f` | Stages 1–4 pass; **stage 5 fails at 94%** | With the CLI measured, the report showed untested error paths: an invalid `Content-Length` header in the API, and the scheduler's handling of a store failure while listing jobs or saving a result. Added four tests in `faa2976` (`test_sr1_invalid_content_length_is_400`, `test_rr3_tick_aborts_cleanly_when_jobs_cannot_be_listed`, `test_rr3_job_runs_but_failed_status_write_is_reported`). |
+| 3, `evidence/ci/green.log` | `faa2976` | **All six stages pass** | Coverage 95%. The log lists README and docs as uncommitted: only documentation was being edited during the run. |
 
-Both runs stopped at the failing stage, as `needs:` does in the workflow, and the log named the
+Each red run stopped at the failing stage, as `needs:` does in the workflow, and the log named the
 failing command and test. Run 1 exposed a gap in my measurement; run 2 showed error paths no test reached.
 
 **What else CI would catch** (not run as demos; these are the tests that guard earlier fixes):

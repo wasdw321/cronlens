@@ -1,0 +1,20 @@
+{
+  "label": "ci-local",
+  "cases": 1000,
+  "seed": 2026,
+  "machine": "Intel64 Family 6 Model 158 Stepping 13, GenuineIntel / Python 3.12.10",
+  "median_ms": 0.0104,
+  "p99_ms": 0.1291,
+  "max_ms": 27.533,
+  "worst_cases_ms": {
+    "0 0 29 2 *": 0.111,
+    "0 0 30 2 *": 0.124,
+    "0 0 31 4 *": 0.129,
+    "59 23 31 12 *": 0.025
+  },
+  "targets": {
+    "median_ms": 0.5,
+    "p99_ms": 5,
+    "worst_ms": 50
+  }
+}

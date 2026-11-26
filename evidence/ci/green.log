@@ -1,0 +1,14 @@
+pipeline run: green
+started:      2026-12-11T09:22:36+00:00
+commit:       faa2976 (cover error paths found by the coverage gate (94%): bad Content-Length, store failures during tick)
+branch:       HEAD
+dirty files:  none
+
+[PASS] 1 static analysis  (1.8s)
+[PASS] 2 unit  (2.5s)
+[PASS] 3 integration + system  (34.0s)
+[PASS] 4 property, differential, fuzz  (65.0s)
+[PASS] 5 coverage gate  (0.4s)
+[PASS] 6 performance gate  (1.6s)
+
+PIPELINE PASSED
