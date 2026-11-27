@@ -247,3 +247,14 @@ def test_sr1_invalid_content_length_is_400(api: Api, length: str) -> None:
         sock.sendall(f"POST /jobs HTTP/1.1\r\nHost: x\r\nContent-Length: {length}\r\n\r\n".encode())
         reply = sock.recv(4096).decode()
     assert reply.startswith("HTTP/1.0 400") or reply.startswith("HTTP/1.1 400"), reply
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{"name": "j", "expr": 5}, {"name": "j", "expr": "* * * * *", "tz": 5}],
+    ids=["expr-not-string", "tz-not-string"],
+)
+def test_fr_a2_wrong_field_types_are_400(api: Api, body: dict[str, object]) -> None:
+    # Equivalence classes for field types; found missing when branch-only coverage was 94.8%.
+    status, reply = api.request("POST", "/jobs", body)
+    assert status == 400 and "must be a string" in reply["error"]

@@ -1,6 +1,6 @@
 # LO3: Testing techniques, adequacy criteria and results
 
-Final state: tag `v1.0-submission`. The suite has 191 tests (pytest, dev profile), all passing
+Final state: tag `v1.0-submission`. The suite has 193 tests (pytest, dev profile), all passing
 (`evidence/coverage.txt`). Requirement IDs are from `docs/LO1-requirements.md`, defect IDs from
 `docs/bug-log.md`, and the test for each requirement is in `docs/traceability.md`.
 
@@ -48,7 +48,7 @@ From `evidence/coverage.txt`:
 The total was 86%. `cli.py` and `__main__.py` showed 0% because `tests/system/test_cli.py` runs the
 CLI as a subprocess, which coverage did not measure. I enabled coverage's subprocess patch in
 `pyproject.toml` (LO5 5.4).
-After the fix and four new error-path tests the total is **95%** (statement + branch, 191 tests; `evidence/coverage.txt`). `cli.py` stays at 73% because the `serve` test kills the server process, so the server loop never writes its coverage data.
+After the fix and four new error-path tests the total is **95%** (statement + branch, 193 tests; `evidence/coverage.txt`). `cli.py` stays at 73% because the `serve` test kills the server process, so the server loop never writes its coverage data.
 
 ### Defects found, by technique
 
