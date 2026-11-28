@@ -1,0 +1,29 @@
+pipeline run: red-demo-bug1-revert
+started:      2026-12-11T09:15:38+00:00
+commit:       b6ad56f (reintroduce BUG-1 (compare datetimes by wall time) to show CI catches it)
+branch:       HEAD
+dirty files:  none
+
+[PASS] 1 static analysis  (3.3s)
+[PASS] 2 unit  (3.2s)
+[FAIL] 3 integration + system  (35.9s)
+       command: python.exe -m pytest tests/integration tests/system -q --cov=cronlens --cov-branch --cov-append --cov-report=
+       | ...........................................F............................ [ 68%]
+       | .................................                                        [100%]
+       | ================================== FAILURES ===================================
+       | _________ test_fr_t3_after_second_occurrence_does_not_go_back_in_time _________
+       | 
+       |     def test_fr_t3_after_second_occurrence_does_not_go_back_in_time() -> None:
+       |         after = local(LONDON, 2026, 10, 25, 1, 15, fold=1)  # 01:15 GMT, the second 01:15
+       |         result = next_run("30 1 * * *", after, tz=LONDON)
+       |         assert result > after
+       | >       assert result == local(LONDON, 2026, 10, 26, 1, 30)
+       | E       AssertionError: assert datetime.datetime(2026, 10, 25, 1, 30, tzinfo=zoneinfo.ZoneInfo(key='Europe/London')) == datetime.datetime(2026, 10, 26, 1, 30, tzinfo=zoneinfo.ZoneInfo(key='Europe/London'))
+       | E        +  where datetime.datetime(2026, 10, 26, 1, 30, tzinfo=zoneinfo.ZoneInfo(key='Europe/London')) = local(zoneinfo.ZoneInfo(key='Europe/London'), 2026, 10, 26, 1, 30)
+       | 
+       | tests\integration\test_timezones.py:94: AssertionError
+       | =========================== short test summary info ===========================
+       | FAILED tests/integration/test_timezones.py::test_fr_t3_after_second_occurrence_does_not_go_back_in_time
+       | 1 failed, 104 passed in 33.25s
+
+PIPELINE FAILED: later stages not run

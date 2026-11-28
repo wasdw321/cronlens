@@ -3,7 +3,7 @@
 Unlike tests/oracle.py, croniter shares no code with cronlens, so it can catch a misreading of the
 specification that my own oracle would share.
 
-Known, triaged divergences (excluded, see docs/LO3-results.md "Oracle triage"):
+Known, triaged divergences (excluded; the triage is recorded in docs/bug-log.md, ORC-1 and SPEC-1):
 * D1 Which day fields are "restricted": Vixie cron (and FR-S2) look at whether the field
   *starts* with "*", so "*/2" is unrestricted and "1,*/2" is restricted. croniter instead treats
   any field other than plain "*" as restricted for "*/2", and a field merely *containing* "*"

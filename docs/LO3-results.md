@@ -39,16 +39,23 @@ I fixed each criterion before the results were known (LO1, LO2 v1–v3).
 
 ### Coverage
 
-From `evidence/coverage.txt`:
+Final run, 193 tests (`evidence/coverage.txt`):
 
-| Module | parser | schedule | store | api | scheduler | clock | cli | `__main__` |
+| Module | parser | schedule | store | `__main__` | api | scheduler | clock | cli |
 |---|---|---|---|---|---|---|---|---|
-| Branch + statement | 100% | 100% | 100% | 94% | 89% | 88% | 0% | 0% |
+| Statement + branch | 100% | 100% | 100% | 100% | 97% | 95% | 88% | 73% |
 
-The total was 86%. `cli.py` and `__main__.py` showed 0% because `tests/system/test_cli.py` runs the
-CLI as a subprocess, which coverage did not measure. I enabled coverage's subprocess patch in
-`pyproject.toml` (LO5 5.4).
-After the fix and four new error-path tests the total is **95%** (statement + branch, 193 tests; `evidence/coverage.txt`). `cli.py` stays at 73% because the `serve` test kills the server process, so the server loop never writes its coverage data.
+The combined statement + branch total is **95%**; this is what the CI gate
+(`coverage report --fail-under=95`) checks. QR-5 is branch coverage only: **129 of 134 branches
+(96.3%)**. Before the last two tests it was 127/134 (94.8%), so the gate passed while QR-5 was
+narrowly missed. The two EP tests in `test_fr_a2_wrong_field_types_are_400` (expr not a string, tz
+not a string) closed it (LO4 G3).
+
+How it got there: the first gated run showed 86%, with `cli.py` and `__main__.py` at 0% because
+`tests/system/test_cli.py` runs the CLI as a subprocess, which coverage did not measure. I enabled
+coverage's subprocess patch in `pyproject.toml` (LO5 5.4), then added three tests (four cases) for
+error paths, which brought the total to 95% at 193 tests. `cli.py` stays at 73% because the `serve`
+test kills the server process, so the server loop never writes its coverage data.
 
 ### Defects found, by technique
 
@@ -64,7 +71,7 @@ one oracle defect (ORC-1), one requirements ambiguity (SPEC-1) and one latent fa
 | Differential testing | ORC-1, SPEC-1 | `evidence/v0.5-first-oracle-run.txt` |
 | Hypothesis health check | TD-3 | same file |
 | Code review | BUG-5 to BUG-9, REV-4 | fixes `853efe5`, `e4969f8` |
-| Parser fuzzing | BUG-6, after review had found it | `evidence/v0.5-fuzz-5000-examples-before-review-fixes.txt` |
+| Parser fuzzing | BUG-6, after review had found it (one full CI-profile run at 400 examples; reliably at 5,000) | `evidence/v0.5-fuzz-5000-examples-before-review-fixes.txt` |
 | Static analysis; property, metamorphic, model-based tests | none | |
 
 Known differences from croniter (D1 to D3, and the ORC-1 workaround) are triaged in the header of
@@ -74,30 +81,38 @@ Known differences from croniter (D1 to D3, and the ORC-1 workaround) are triaged
 
 | Req. | Version | Result | Target | Verdict |
 |---|---|---|---|---|
-| QR-1 | `82abde5` | 0 disagreements in 10,000 cases vs croniter, 0 in 2,000 vs brute force; upper bound 2.5×10⁻⁴ | < 3×10⁻⁴ | met |
+| QR-1 | `82abde5` | croniter (UTC): 0 disagreements in 10,000 counted cases, upper bound 2.995×10⁻⁴. Brute force (seven zones): 0 in 2,000, upper bound 1.5×10⁻³ | < 3×10⁻⁴ | met, just (croniter run) |
 | QR-2 | `v0.3-search` (500 cases) | median 11.08 ms, p99 742.7 ms, max 1,189 ms | 0.5 / 5 / 50 ms | missed |
 | QR-2 | `v0.6-fast` (2,000 cases) | median 0.011 ms, p99 0.126 ms, max 27.8 ms | same | met |
 | QR-3 | `v0.6-fast` | median 495.5 ms, p95 696 ms | ≤ 250 ms | missed |
 | QR-3 | `v0.7-qr3` | median 20.2 ms, p95 33.3 ms | ≤ 250 ms | met |
-| QR-4 | load test | 1,000 requests, 0 errors, 0 lost writes, p95 83.5 ms | p95 ≤ 100 ms | met |
+| QR-4 | load test, before the BUG-10 fix | 1,000 requests, 0 errors, 0 lost writes, p95 83.5 ms | p95 ≤ 100 ms | met (history) |
+| QR-4 | load test, after the BUG-10 fix | 1,000 requests, 0 errors, 0 lost writes, median 22.1 ms, p95 47.7 ms, max 64.7 ms | p95 ≤ 100 ms | met |
 
 Sources: `evidence/reliability.json`, `evidence/bench/*.json`, `evidence/loadtest.json`.
 
-QR-1: the croniter run is UTC only; 46 generated cases with no run inside the search horizon were
-replaced and not counted. The brute-force run uses the nine zones in `tests/strategies.py`. The first
+QR-1 is reported per oracle, not pooled, because the two runs check different things. The croniter
+run is UTC only. 46 generated inputs with no run inside the search horizon were replaced by new ones
+and not counted; the tool keeps generating until 10,000 cases are counted. Its bound, 2.995×10⁻⁴,
+just meets the target. The brute-force run uses the seven zones listed in `tools/reliability.py`,
+but has only 2,000 cases, so its bound (1.5×10⁻³) is weaker, and it shares the parser with the
+product (LO4 G6). Both bounds hold only for the inputs `tools/cron_gen.py` generates (LO4 G12). The first
 run reported 7,387 "disagreements", all in D1, because `reliability.py` had a stale copy of the D1
 filter. I fixed this harness defect by importing the filter from the differential test (`82abde5`).
 
 ## 3.4 Evaluation of results
 
-- **Review found the most defects (6 of 16), in code that was fully covered.** BUG-5 to BUG-8 are
-  in `parser.py`, at 100%. `_parse_number` ran in every parser test, but no test gave it `"²"`.
+- **Review found the most product defects, in code that was fully covered:** 5 of the 10 (BUG-5
+  to BUG-9; BUG-6 also found by fuzzing), plus the latent REV-4. BUG-5 to BUG-8 are in `parser.py`,
+  at 100%. `_parse_number` ran in every parser test, but no test gave it `"²"`.
   Coverage shows a line ran, not that the right inputs reached it.
 - **Static analysis found nothing**: these faults are type-correct.
 - **Running the real system found the platform and timing defects.** BUG-2 and BUG-3 appeared only
   on Windows; BUG-3 and BUG-10 were intermittent and only showed under load. Review missed all three.
+  Likewise, when I reverted the BUG-1 fix as a seeded regression (LO5 5.4, run 4), the unit tests
+  passed and only the DST integration test caught it.
 - **Fuzzing depends on the budget.** At 400 examples the near-miss fuzzer failed on BUG-6 in only
-  one CI-profile run; a one-off 5,000-example run found it reliably. Review had found it first.
+  one full CI-profile run; at 5,000 examples it failed reliably. Review had found it first.
 - **The oracle tests found no product defects after v0.5.** Their job was to make the QR-2 rewrite
   (`fbc26b7`) and the QR-3 change (`4f4eec4`) safe: both landed with these tests unchanged and
   passing. Their weakness is that the brute-force oracle shares the parser with the product (LO4 G6).

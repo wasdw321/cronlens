@@ -1,7 +1,7 @@
 {
   "clients": 20,
   "requests": 1000,
-  "throughput_rps": 354.0,
+  "throughput_rps": 817.4,
   "statuses": {
     "200": 794,
     "201": 206
@@ -9,8 +9,8 @@
   "errors": 0,
   "connection_errors": [],
   "lost_writes": 0,
-  "median_ms": 24.85,
-  "p95_ms": 83.54,
-  "max_ms": 562.78,
+  "median_ms": 22.1,
+  "p95_ms": 47.69,
+  "max_ms": 64.68,
   "target": "0 errors, 0 lost writes, p95 <= 100 ms"
 }

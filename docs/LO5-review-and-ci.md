@@ -51,18 +51,20 @@ For findings marked "confirmed" I reproduced the problem with a short Python sni
 
 Checked and clean: C5 (placeholders everywhere) and C6 (`_dispatch` reads the body before routing).
 
+In total: 6 defects confirmed and fixed (REV-1 to REV-6; five of them are BUG-5 to BUG-9, and REV-4 was latent) and 6 accepted or informational (REV-7 to REV-12). Checklist items C1 and C6 came from bugs I had already found (BUG-1, BUG-3/4), so the review was not fully independent of my earlier testing.
+
 ### (d) Review vs static analysis vs fuzzing
 
-| Finding | ruff, mypy --strict | Fuzzing, CI profile (400) | Fuzzing, a one-off 5,000-example run | Review |
+| Finding | ruff, mypy --strict | Fuzzing, CI profile (400) | Fuzzing, 5,000 examples | Review |
 |---|---|---|---|---|
 | REV-1 `'²'` | – | – | – | ✔ |
-| REV-2 U+00A0 / U+0663 | – | – | U+00A0 part only: `'\xa0@yearly'` (`evidence/v0.5-fuzz-5000-examples-before-review-fixes.txt`) | ✔ |
+| REV-2 U+00A0 / U+0663 | – | U+00A0 part, in one full run only | U+00A0 part only, reliably: `'\xa0@yearly'` (`evidence/v0.5-fuzz-5000-examples-before-review-fixes.txt`) | ✔ |
 | REV-3 `*/MON` | – | – | – | ✔ |
 | REV-4 wall-time comparison | – | – | – | ✔ |
 | REV-5 > 4,300 digits | – | – | – (`st.text(max_size=80)` cannot produce it) | ✔ |
 | REV-6 FK race | – | – | – | ✔ |
 
-Static analysis found none of these: they are semantic faults, not type errors. Fuzzing found one input class, only at the larger budget, and could never report REV-3: the fuzz tests have no oracle for "accepted but should not be". Review found the grammar, `fold` and race faults, but missed BUG-3, BUG-4 and BUG-10, which only showed when the real server ran.
+Static analysis found none of these: they are semantic faults, not type errors. Fuzzing found one input class, once at the CI budget and reliably only at 5,000 examples, and could never report REV-3: the fuzz tests have no oracle for "accepted but should not be". Review found the grammar, `fold` and race faults, but missed BUG-3, BUG-4 and BUG-10, which only showed when the real server ran.
 
 ## 5.2 CI pipeline construction
 
@@ -71,14 +73,16 @@ Static analysis found none of these: they are semantic faults, not type errors. 
 | Stage | Job | Content | Requirement |
 |---|---|---|---|
 | 1 | `static` | `ruff check`, `ruff format --check`, `mypy src` (strict, McCabe ≤ 10) | MR-1 |
-| 2–5 | `tests`, matrix `ubuntu-latest` × `windows-latest`, `HYPOTHESIS_PROFILE=ci` | 2 unit; 3 integration + system; 4 property, differential, fuzz; 5 `coverage report --fail-under=95` (branch) | all FR, RR, SR; QR-5 |
+| 2–5 | `tests`, matrix `ubuntu-latest` × `windows-latest`, `HYPOTHESIS_PROFILE=ci` | 2 unit; 3 integration + system; 4 property, differential, fuzz; 5 `coverage report --fail-under=95` (combined statement + branch total) | all FR, RR, SR; QR-5 |
 | 6 | `performance` | `tools/bench.py`, `tools/bench_scheduler.py`, then `tools/check_targets.py --margin 2` | QR-2, QR-3 |
 
 **Ordering.** Cheap checks run first (static, then unit, then socket/subprocess, then generated tests), so a failure stops the run early. `--cov-append` makes the stage-5 gate cover stages 2–4. `fail-fast: false` keeps one platform running when the other fails.
 
-**Windows in the matrix.** BUG-2 and BUG-3 appeared only on Windows, so a Linux-only pipeline would pass with either reintroduced.
+**Windows in the matrix.** BUG-2 and BUG-3 appeared only on Windows, so a Linux-only pipeline would pass with either reintroduced. I planned the Windows leg in test plan v3; it entered `ci.yml` in commit `cd01873` (v0.5).
 
 **Performance margin.** Shared runners vary a lot, so a gate exactly at QR-2/QR-3 would fail at random. A 2× margin still catches a change in complexity class (the naive search was far beyond 2×). I check the exact targets on my laptop (LO4 G8).
+
+**What the gates do not check.** The coverage gate checks the combined statement + branch total, but QR-5 is branch coverage. Both are now ≥ 95% (95% and 96.3%, LO3 3.3), but the gate alone did not show that branch coverage was at 94.8% when it first passed. The performance gate checks the named worst cases and the percentiles (QR-2 median, p99 and worst case; QR-3 p95), not `max_ms` of the random sample. QR-1 (`tools/reliability.py`) and QR-4 (`tools/loadtest.py`) are run by hand and not gated.
 
 **Local runner.** The workflow has **not** run on GitHub, because the repository is not pushed. `ci/run_pipeline.py LABEL` runs the same stages locally, stops at the first failure and writes `evidence/ci/LABEL.log` (commit, per-stage duration and result, output tail). Those logs are my CI evidence, and they cover only the Windows leg.
 
@@ -89,9 +93,9 @@ Static analysis found none of these: they are semantic faults, not type errors. 
 - Static analysis: ruff (lint, format, complexity) and mypy `--strict`.
 - Unit, integration and system tests (real socket, CLI subprocess, SQLite fault injection).
 - Property, model-based, differential and fuzz tests with `HYPOTHESIS_PROFILE=ci` (400 examples; see LO2 "Instrumentation").
-- Branch-coverage gate (≥ 95%) and performance gate (2× margin).
+- Coverage gate (≥ 95%, combined statement + branch) and performance gate (2× margin).
 
-The QR-1 reliability run (`tools/reliability.py`, 26.9 s) I run by hand, not in CI (`evidence/reliability.json`).
+The QR-1 reliability run (`tools/reliability.py`, 26.9 s) and the QR-4 load test (`tools/loadtest.py`) I run by hand, not in CI (`evidence/reliability.json`, `evidence/loadtest.json`).
 
 **Still manual:** code review (it needs judgement about the specification, `fold` and races); triage of oracle disagreements such as ORC-1 and SPEC-1 (triaged cases are then encoded in `tests/differential/test_vs_croniter.py`); and choosing DST scenarios, which then run automatically.
 
@@ -102,13 +106,15 @@ The first three local pipeline runs failed, each for a real reason, and each was
 | Run | Commit | Result | Cause and fix |
 |---|---|---|---|
 | 1, `evidence/ci/red-coverage-gate.log` | `82abde5` | Stages 1–4 pass; **stage 5 coverage gate fails at 86%**; stage 6 not run | `cli.py` and `__main__.py` at 0%: `test_cli.py` runs the CLI as a subprocess, which coverage did not measure. Fixed in `5af4e12` by enabling coverage's subprocess patch (`patch = ["subprocess"]` under `[tool.coverage.run]` in `pyproject.toml`). |
-| 2, `evidence/ci/red-coverage-94.log` | `f16be8f` | Stages 1–4 pass; **stage 5 fails at 94%** | With the CLI measured, the report showed untested error paths: an invalid `Content-Length` header in the API, and the scheduler's handling of a store failure while listing jobs or saving a result. Added four tests in `faa2976` (`test_sr1_invalid_content_length_is_400`, `test_rr3_tick_aborts_cleanly_when_jobs_cannot_be_listed`, `test_rr3_job_runs_but_failed_status_write_is_reported`). |
+| 2, `evidence/ci/red-coverage-94.log` | `f16be8f` | Stages 1–4 pass; **stage 5 fails at 94%** | With the CLI measured, the report showed untested error paths: an invalid `Content-Length` header in the API, and the scheduler's handling of a store failure while listing jobs or saving a result. Added three tests (four cases) in `faa2976` (`test_sr1_invalid_content_length_is_400`, `test_rr3_tick_aborts_cleanly_when_jobs_cannot_be_listed`, `test_rr3_job_runs_but_failed_status_write_is_reported`). |
 | 3, `evidence/ci/green.log` | `faa2976` | **All six stages pass** | Coverage 95%. The log lists README and docs as uncommitted: only documentation was being edited during the run. |
+| 4, `evidence/ci/red-demo-bug1-revert.log` | branch `demo/ci-catches-regression`, `b6ad56f` | Stages 1–2 pass; **stage 3 fails** on `test_fr_t3_after_second_occurrence_does_not_go_back_in_time`; later stages not run | Seeded regression: the BUG-1 fix reverted, to check the pipeline catches a known DST defect. The unit tests passed; only the DST integration test caught it. |
+| 5, `evidence/ci/green-final.log` | <!-- FILL --> | <!-- FILL --> | Final run on main after the review fixes. |
 
 Each red run stopped at the failing stage, as `needs:` does in the workflow, and the log named the
 failing command and test. Run 1 exposed a gap in my measurement; run 2 showed error paths no test reached.
 
-**What else CI would catch** (not run as demos; these are the tests that guard earlier fixes):
+**What else CI would catch** (these are the tests that guard earlier fixes; only the BUG-1 row was run as a demo, run 4 above):
 
 | Regression | Stage and tests that would fail |
 |---|---|
