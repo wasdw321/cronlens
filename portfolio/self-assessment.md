@@ -41,7 +41,7 @@ Portfolio: `portfolio/portfolio.pdf`. Level wording is from the grading scheme: 
 |---|---|---|
 | 3.1 | 4 | A thorough, evidenced range: on top of partitions, boundaries, a decision table and DST scenarios, I used differential testing against croniter, metamorphic relations, Hypothesis property and stateful model-based tests, and grammar-aware fuzzing. These found BUG-4, ORC-1 and SPEC-1, and they made the QR-2 and QR-3 rewrites safe (`fbc26b7`, `4f4eec4`). Not 5: these techniques are taught in the course. |
 | 3.2 | 4 | Criteria were fixed before the results, including defect yield per technique. Not 5: the planned fault-detection criterion (mutation score) was never measured. |
-| 3.3 | 4 | 257 passing tests, every defect traced to the technique that found it and its fixing commit (`docs/bug-log.md`), and performance results as percentiles in `evidence/`. Branch coverage 96.3% (129/134); combined statement + branch 95% (`evidence/coverage.txt`). |
+| 3.3 | 4 | 257 passing tests, every defect traced to the technique that found it and its fixing commit (`docs/bug-log.md`), and performance results as percentiles in `evidence/`. Branch coverage 95.5% (128/134); combined statement + branch 95% (`evidence/coverage.txt`). |
 | 3.4 | 4 | The evaluation rests on the evidence: review found 5 of the 10 product defects (BUG-5 to BUG-9; BUG-6 also found by fuzzing) plus the latent REV-4, four of them in `parser.py` at 100% coverage, and the oracles' own failures (ORC-1, 7,387 false disagreements) were triaged rather than counted. |
 | **LO3** | **16/20** | |
 

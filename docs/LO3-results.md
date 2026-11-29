@@ -47,7 +47,7 @@ Final run, 193 tests (`evidence/coverage.txt`):
 
 The combined statement + branch total is **95%**; this is what the CI gate
 (`coverage report --fail-under=95`) checks. QR-5 is branch coverage only: **129 of 134 branches
-(96.3%)**. Before the last two tests it was 127/134 (94.8%), so the gate passed while QR-5 was
+(95.5%)**. Before the last two tests it was 127/134 (94.8%), so the gate passed while QR-5 was
 narrowly missed. The two EP tests in `test_fr_a2_wrong_field_types_are_400` (expr not a string, tz
 not a string) closed it (LO4 G3).
 

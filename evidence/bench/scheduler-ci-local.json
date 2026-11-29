@@ -2,9 +2,9 @@
   "label": "ci-local",
   "jobs": 1000,
   "ticks": 30,
-  "median_ms": 20.04,
-  "p95_ms": 32.97,
-  "max_ms": 66.25,
+  "median_ms": 19.73,
+  "p95_ms": 34.58,
+  "max_ms": 42.15,
   "targets": {
     "tick_ms": 250
   }

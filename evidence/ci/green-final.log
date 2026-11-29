@@ -1,0 +1,14 @@
+pipeline run: green-final
+started:      2026-12-11T09:22:36+00:00
+commit:       3637ce7 (proof-read LO1-LO5 against the grading scheme; CI regression demo)
+branch:       HEAD
+dirty files:  none
+
+[PASS] 1 static analysis  (1.8s)
+[PASS] 2 unit  (2.5s)
+[PASS] 3 integration + system  (35.2s)
+[PASS] 4 property, differential, fuzz  (68.1s)
+[PASS] 5 coverage gate  (0.4s)
+[PASS] 6 performance gate  (1.6s)
+
+PIPELINE PASSED

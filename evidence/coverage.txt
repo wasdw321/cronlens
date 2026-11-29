@@ -2,7 +2,7 @@ Name                        Stmts   Miss Branch BrPart  Cover
 -------------------------------------------------------------
 src\cronlens\__init__.py        0      0      0      0   100%
 src\cronlens\__main__.py        3      0      0      0   100%
-src\cronlens\api.py           198      7     44      2    96%
+src\cronlens\api.py           198      6     44      1    97%
 src\cronlens\cli.py            71     19     10      1    73%
 src\cronlens\clock.py           8      1      0      0    88%
 src\cronlens\parser.py         79      0     30      0   100%
@@ -10,4 +10,4 @@ src\cronlens\schedule.py       81      0     32      0   100%
 src\cronlens\scheduler.py      91      3     16      2    95%
 src\cronlens\store.py         109      0      2      0   100%
 -------------------------------------------------------------
-TOTAL                         640     30    134      5    95%
+TOTAL                         640     29    134      4    95%

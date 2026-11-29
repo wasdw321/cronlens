@@ -28,7 +28,7 @@ names with the requirement ID, so `pytest -k fr_d2` runs every test for FR-D2.
 | QR-2 | benchmark | percentiles | `tools/bench.py` → `evidence/bench/*.json`; CI performance gate |
 | QR-3 | benchmark | 1,000-job tick | `tools/bench_scheduler.py` → `evidence/bench/scheduler-*.json` |
 | QR-4 | system + load | concurrent clients | `test_qr4_concurrent_clients_no_errors_no_lost_writes` (found BUG-10); `tools/loadtest.py` → `evidence/loadtest.json` |
-| QR-5 | adequacy | branch coverage | branch figure from `evidence/coverage.txt` (129/134, 96.3%); the CI gate (`coverage report --fail-under=95`) checks the combined statement + branch total |
+| QR-5 | adequacy | branch coverage | branch figure from `evidence/coverage.txt` (128/134, 95.5%); the CI gate (`coverage report --fail-under=95`) checks the combined statement + branch total |
 | RR-1 | fuzz | random + grammar-aware near-miss text | `tests/fuzz/test_fuzz.py::test_rr1_*` |
 | RR-2 | fuzz + system | API fuzzing | `test_rr2_api_never_returns_500`; `test_bug3_*`, `test_bug4_*` |
 | RR-3 | integration + system | fault injection | `test_rr3_*` (store and API) |

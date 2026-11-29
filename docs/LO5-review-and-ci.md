@@ -82,7 +82,7 @@ Static analysis found none of these: they are semantic faults, not type errors. 
 
 **Performance margin.** Shared runners vary a lot, so a gate exactly at QR-2/QR-3 would fail at random. A 2× margin still catches a change in complexity class (the naive search was far beyond 2×). I check the exact targets on my laptop (LO4 G8).
 
-**What the gates do not check.** The coverage gate checks the combined statement + branch total, but QR-5 is branch coverage. Both are now ≥ 95% (95% and 96.3%, LO3 3.3), but the gate alone did not show that branch coverage was at 94.8% when it first passed. The performance gate checks the named worst cases and the percentiles (QR-2 median, p99 and worst case; QR-3 p95), not `max_ms` of the random sample. QR-1 (`tools/reliability.py`) and QR-4 (`tools/loadtest.py`) are run by hand and not gated.
+**What the gates do not check.** The coverage gate checks the combined statement + branch total, but QR-5 is branch coverage. Both are now ≥ 95% (95% and 95.5%, LO3 3.3), but the gate alone did not show that branch coverage was at 94.8% when it first passed. The performance gate checks the named worst cases and the percentiles (QR-2 median, p99 and worst case; QR-3 p95), not `max_ms` of the random sample. QR-1 (`tools/reliability.py`) and QR-4 (`tools/loadtest.py`) are run by hand and not gated.
 
 **Local runner.** The workflow has **not** run on GitHub, because the repository is not pushed. `ci/run_pipeline.py LABEL` runs the same stages locally, stops at the first failure and writes `evidence/ci/LABEL.log` (commit, per-stage duration and result, output tail). Those logs are my CI evidence, and they cover only the Windows leg.
 
@@ -109,7 +109,7 @@ The first three local pipeline runs failed, each for a real reason, and each was
 | 2, `evidence/ci/red-coverage-94.log` | `f16be8f` | Stages 1–4 pass; **stage 5 fails at 94%** | With the CLI measured, the report showed untested error paths: an invalid `Content-Length` header in the API, and the scheduler's handling of a store failure while listing jobs or saving a result. Added three tests (four cases) in `faa2976` (`test_sr1_invalid_content_length_is_400`, `test_rr3_tick_aborts_cleanly_when_jobs_cannot_be_listed`, `test_rr3_job_runs_but_failed_status_write_is_reported`). |
 | 3, `evidence/ci/green.log` | `faa2976` | **All six stages pass** | Coverage 95%. The log lists README and docs as uncommitted: only documentation was being edited during the run. |
 | 4, `evidence/ci/red-demo-bug1-revert.log` | branch `demo/ci-catches-regression`, `b6ad56f` | Stages 1–2 pass; **stage 3 fails** on `test_fr_t3_after_second_occurrence_does_not_go_back_in_time`; later stages not run | Seeded regression: the BUG-1 fix reverted, to check the pipeline catches a known DST defect. The unit tests passed; only the DST integration test caught it. |
-| 5, `evidence/ci/green-final.log` | <!-- FILL --> | <!-- FILL --> | Final run on main after the review fixes. |
+| 5, `evidence/ci/green-final.log` | `3637ce7` | **All six stages pass**, no uncommitted files; combined coverage 95%, branch-only 128/134 = 95.5% | Final run on main after the review fixes. |
 
 Each red run stopped at the failing stage, as `needs:` does in the workflow, and the log named the
 failing command and test. Run 1 exposed a gap in my measurement; run 2 showed error paths no test reached.
