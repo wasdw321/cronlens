@@ -1,120 +1,93 @@
 # LO3: Testing techniques, adequacy criteria and results
 
-Final state: tag `v1.0-submission`. The suite has 193 tests (pytest, dev profile), all passing
-(`evidence/coverage.txt`). Requirement IDs are from `docs/LO1-requirements.md`, defect IDs from
-`docs/bug-log.md`, and the test for each requirement is in `docs/traceability.md`.
+This document covers my techniques, how I judged my testing, and what the results show. Figures come from tag `v1.0-submission`. `docs/LO3-test-results.md` lists every test.
 
 ## 3.1 Range of techniques
 
-| Technique | Where | Requirements |
-|---|---|---|
-| Equivalence partitioning + boundary values | `test_parser.py::test_fr_p1_*`; `test_api.py::test_sr1_*` | FR-P1–P5, FR-S4, SR-1 |
-| Decision table (10 rows, from `man 5 crontab`) | `test_fr_s2_day_rule_decision_table` | FR-S2 |
-| DST scenario tests on real transitions (London, New York, Lord Howe's 30-minute shift) | `tests/integration/test_timezones.py` | FR-T1–T4 |
-| Test doubles: `FakeClock` stub, `SpyRunner` spy, `FaultSwitch` fault injection | `tests/doubles.py` | FR-D1–D5, RR-3 |
-| Black-box system tests (real subprocess, real socket) | `tests/system/test_cli.py`, `test_api.py` | FR-C, FR-A, RR-2, RR-3, QR-4 |
-| Property-based testing against the brute-force oracle | `test_p1_p2_p3_*`, `test_p4_*`; `tests/oracle.py` | FR-S3, FR-S4 |
-| Metamorphic testing (M1 earlier start, M2 equivalent rewrites, M3 Sunday as 0 or 7) | `test_m1_*`, `test_m2_*`, `test_m3_sunday_as_0_or_7` | FR-S3, FR-P1, FR-P3 |
-| Differential testing against croniter 7.0 (UTC) | `tests/differential/test_vs_croniter.py` | FR-S3, QR-1 |
-| Grammar-aware fuzzing | `tests/fuzz/test_fuzz.py` | RR-1, RR-2 |
-| Stateful model-based testing (add/advance/rewind/tick/restart, invariants I1–I4) | `SchedulerMachine` | FR-D1–D3 |
-| Statistical random testing | `tools/reliability.py` | QR-1 |
-| Benchmarking and load testing | `tools/bench.py`, `tools/bench_scheduler.py`, `tools/loadtest.py` | QR-2–QR-4 |
-| Code review and static analysis | LO5 5.1 (REV-1 to REV-12); ruff, `mypy --strict` | RR-1, FR-D5, MR-1, MR-3 |
+- Boundary values: field ranges and request limits have clear edges, so I tested both sides (`test_parser.py::test_fr_p1_*`, `test_api.py::test_sr1_*`).
+- Decision table: the day rule has 10 cases, so `test_fr_s2_day_rule_decision_table` has one row for each.
+- Time-zone scenarios: clock-change faults only show on real change days. I used London, New York and Lord Howe (30-minute shift) (`tests/integration/test_timezones.py`).
+- Test doubles: a fake clock, a spy and a fault switch make the scheduler repeatable and let me force failures (`tests/doubles.py`).
+- Black-box system tests: I ran the command line and API as a real program, which finds faults unit tests cannot see (`tests/system/test_cli.py`, `tests/system/test_api.py`).
+- Property-based testing: a slow but simple checker verifies the scheduler's answers on generated expressions (`tests/oracle.py`).
+- Metamorphic testing: some rules need no checker. A different start time or an equivalent rewrite must give the same answer (`test_m1_*` to `test_m3_*`).
+- Differential testing: the library croniter does the same job independently, so I compare against it in UTC (`tests/differential/test_vs_croniter.py`).
+- Fuzzing: the parser and API take untrusted input, so I fed them odd text (`tests/fuzz/test_fuzz.py`).
+- Model-based testing: `SchedulerMachine` runs long random sequences of adding, moving the clock and restarting.
+- Statistical and load tests: QR-1 is a failure-rate target (`tools/reliability.py`). QR-2 to QR-4 are speed targets (`tools/bench.py`, `tools/bench_scheduler.py`, `tools/loadtest.py`).
+- Code review and static analysis: these find faults no input reaches (LO5 5.1).
 
-## 3.2 Evaluation criteria for adequacy
+I carried out every technique planned in LO1 except mutation testing, which I dropped in plan v6 (LO4 G1).
 
-I fixed each criterion before the results were known (LO1, LO2 v1–v3).
+## 3.2 Evaluation criteria for the adequacy of the testing
 
-| Criterion | Measure |
-|---|---|
-| Requirement coverage | Every requirement has at least one named test (`docs/traceability.md`) |
-| Boundary completeness | Every numeric limit tested on both sides |
-| Structural coverage | Branch + statement coverage ≥ 95% (QR-5) |
-| Oracle agreement | 0 disagreements in ≥ 10,000 random cases (QR-1) |
-| Performance | Percentiles against the QR-2/3/4 targets |
-| Defect yield per technique | Which technique found each logged defect |
+I fixed each criterion before I had results (LO1, LO2).
 
-## 3.3 Test results
+- Requirement coverage: every requirement has at least one named test or check (MR-1 and MR-3 are checked by the linter, type checker and review).
+- Boundary completeness: every number limit is tested on both sides, because off-by-one mistakes hide there.
+- Branch coverage of at least 95% (QR-5): branches expose untested error paths. The CI gate mixes lines and branches, so I report QR-5 separately.
+- Agreement with a second opinion: no disagreements in at least 10,000 random cases (QR-1).
+- Speed: I measured percentiles against QR-2 to QR-4, because one timing hides slow cases.
+- Defects per technique: this shows which ones paid off.
 
-### Coverage
+## 3.3 Results of testing
 
-Final run, 193 tests (`evidence/coverage.txt`):
+All 193 test cases (101 test functions plus the model test) pass (`evidence/coverage.txt`, `evidence/ci/green-final.log`).
 
-| Module | parser | schedule | store | `__main__` | api | scheduler | clock | cli |
-|---|---|---|---|---|---|---|---|---|
-| Statement + branch | 100% | 100% | 100% | 100% | 97% | 95% | 88% | 73% |
+**Coverage** (`evidence/coverage.txt`):
 
-The combined statement + branch total is **95%**; this is what the CI gate
-(`coverage report --fail-under=95`) checks. QR-5 is branch coverage only: **129 of 134 branches
-(95.5%)**. Before the last two tests it was 127/134 (94.8%), so the gate passed while QR-5 was
-narrowly missed. The two EP tests in `test_fr_a2_wrong_field_types_are_400` (expr not a string, tz
-not a string) closed it (LO4 G3).
+- Parser, schedule, store and `__main__` are at 100%. The api is at 97%, scheduler 95%, clock 88% and cli 73%.
+- The combined total is 95%, so the gate passes.
+- Branch-only coverage (QR-5) is 128 of 134 (95.5%). Before two field-type tests it was 127/134 (94.8%), so I had narrowly missed QR-5 while the gate passed.
+- My first gated run showed 86%, because the command-line subprocess was unmeasured. Measuring it and adding three error-path tests gave 95%.
+- The cli stays at 73% because the `serve` test kills the server before coverage is saved.
 
-How it got there: the first gated run showed 86%, with `cli.py` and `__main__.py` at 0% because
-`tests/system/test_cli.py` runs the CLI as a subprocess, which coverage did not measure. I enabled
-coverage's subprocess patch in `pyproject.toml` (LO5 5.4), then added three tests (four cases) for
-error paths, which brought the total to 95% at 193 tests. `cli.py` stays at 73% because the `serve`
-test kills the server process, so the server loop never writes its coverage data.
+**Speed and reliability** (`evidence/reliability.json`, `evidence/bench/*.json`, `evidence/loadtest.json`):
 
-### Defects found, by technique
+- QR-1 (`82abde5`): against croniter in UTC there were 0 disagreements in 10,000 cases. The upper bound is 2.995×10⁻⁴ against a target below 3×10⁻⁴, so it is met, only just. Against my slow checker in the reliability tool's seven zones there were 0 in 2,000 (bound 1.5×10⁻³).
+- QR-2: median, p99 and max went from 11.08 / 742.7 / 1,189 ms (`v0.3-search`) to 0.011 / 0.126 / 27.8 ms (`v0.6-fast`). The targets are 0.5 / 5 / 50 ms. Missed first, then met.
+- QR-3: median 495.5 ms and p95 696 ms at `v0.6-fast`, then 20.2 ms and 33.3 ms at `v0.7-qr3`. The target is 250 ms or less. Missed first, then met.
+- QR-4: 1,000 requests, 0 errors, 0 lost writes. An earlier run (`evidence/loadtest.json` in 83064e7) gave p95 83.5 ms at 354 requests/s; the final run gave 47.7 ms at 817 requests/s. The target is 100 ms or less, met both times.
 
-The bug log has 16 entries: 10 product defects (BUG-1 to BUG-10), three test defects (TD-1 to TD-3),
-one oracle defect (ORC-1), one requirements ambiguity (SPEC-1) and one latent fault (REV-4).
+**Seeded regression.** When I put the BUG-1 fault back (LO5 5.4, run 4), all unit tests passed and only the time-zone integration test failed.
 
-| Technique | Defects | Evidence |
-|---|---|---|
-| DST integration tests | BUG-1; TD-1, TD-2 | `evidence/v0.4-first-tz-run.txt`; fix `1b788f5` |
-| Injection test (SR-2) | BUG-2 (Windows only) | `evidence/v0.4-first-scheduler-run.txt`; fix `7190b3f` |
-| System tests over a real socket | BUG-3 (1 MB bodies: 5/20 connection resets before, 0/20 after); BUG-10 (QR-4 test: 1 of 6 runs failed before, 0 of 6 after) | `evidence/v0.4-bug3-repro-*.txt`, `evidence/v0.7-bug10-*.txt`; fixes `c4364db`, `f16be8f` |
-| API fuzzing | BUG-4 (shrunk to `GET /next?n=0` with body `{}`) | `evidence/v0.5-second-oracle-run.txt`; fix `f650a17` |
-| Differential testing | ORC-1, SPEC-1 | `evidence/v0.5-first-oracle-run.txt` |
-| Hypothesis health check | TD-3 | same file |
-| Code review | BUG-5 to BUG-9, REV-4 | fixes `853efe5`, `e4969f8` |
-| Parser fuzzing | BUG-6, after review had found it (one full CI-profile run at 400 examples; reliably at 5,000) | `evidence/v0.5-fuzz-5000-examples-before-review-fixes.txt` |
-| Static analysis; property, metamorphic, model-based tests | none | |
+## 3.4 Evaluation of the results
 
-Known differences from croniter (D1 to D3, and the ORC-1 workaround) are triaged in the header of
-`tests/differential/test_vs_croniter.py`; LO4 G5 covers what that leaves unchecked.
+**Defects found.** Hashes are fix commits. BUG is a product fault, TD a test fault, ORC a croniter fault, SPEC a requirement fault.
 
-### Performance and reliability
+| ID | Found by | Problem | Fixed in commit |
+|---|---|---|---|
+| BUG-1 | `test_fr_t3_after_second_occurrence_does_not_go_back_in_time`, `evidence/v0.4-first-tz-run.txt` | In London's repeated hour the next run could come before the start time. | `1b788f5` |
+| TD-1 | Test failure, `evidence/v0.4-first-tz-run.txt` | My expected answer was wrong. | `1b788f5` |
+| TD-2 | Test failure, `evidence/v0.4-first-tz-run.txt` | My gap test measured 1.5 hours instead of 30 minutes. | `1b788f5` |
+| BUG-2 | `test_sr2_injection_in_name_expr_tz_is_rejected` (Windows only), `evidence/v0.4-first-scheduler-run.txt` | A quote mark in a zone name crashed the program on Windows. | `7190b3f` |
+| BUG-3 | `test_sr1_body_too_large_is_413`, intermittent and hard to repeat (0/15 whole-file runs, `evidence/v0.4-bug3-flaky-before.txt`), so I wrote a repro: `evidence/v0.4-bug3-repro-before.txt` (5/20 resets), `evidence/v0.4-bug3-repro-after.txt` (0/20) | The server rejected a big request without reading it, so clients lost the reply. | `c4364db` |
+| BUG-4 | Fuzzing `test_rr2_api_never_returns_500`, `evidence/v0.5-second-oracle-run.txt` | Any request with an unread body got its reply followed by a dropped connection. | `f650a17` |
+| ORC-1 | Differential testing, `evidence/v0.5-first-oracle-run.txt` | croniter mishandles a one-value range, so the checker was wrong. | No product fix (test changed) |
+| TD-3 | Hypothesis health check, `evidence/v0.5-first-oracle-run.txt` | My Sunday test threw away too many generated inputs. | No product fix (test changed) |
+| SPEC-1 | Differential testing, `evidence/v0.5-first-oracle-run.txt` | My requirement never said whether the last day of the week is 6 or 7. | No code fix (FR-P2 clarified) |
+| BUG-5 | Code review REV-1 | A superscript digit passed the digit check but crashed the number conversion. | `853efe5` |
+| BUG-6 | Code review REV-2, parser fuzzing (`evidence/v0.5-fuzz-5000-examples-before-review-fixes.txt`) | Non-ASCII digits and odd spaces were accepted as valid input. | `853efe5` |
+| BUG-7 | Code review REV-3 | A day name was accepted as a step, which is not valid. | `853efe5` |
+| REV-4 | Code review | One function compared times the same risky way as BUG-1. | `853efe5` |
+| BUG-8 | Code review REV-5 | A 5,000-digit number crashed instead of giving a clean error. | `e4969f8` |
+| BUG-9 | Code review REV-6 | A job deleted during a tick stopped other due jobs from running. | `e4969f8` |
+| BUG-10 | `test_qr4_concurrent_clients_no_errors_no_lost_writes`, intermittent; `evidence/v0.7-bug10-before.txt` (1 of 6 failed), `evidence/v0.7-bug10-after.txt` (0 of 6) | The server's waiting queue was too short, so a busy machine turned some of 20 clients away. | `f16be8f` |
 
-| Req. | Version | Result | Target | Verdict |
-|---|---|---|---|---|
-| QR-1 | `82abde5` | croniter (UTC): 0 disagreements in 10,000 counted cases, upper bound 2.995×10⁻⁴. Brute force (seven zones): 0 in 2,000, upper bound 1.5×10⁻³ | < 3×10⁻⁴ | met, just (croniter run) |
-| QR-2 | `v0.3-search` (500 cases) | median 11.08 ms, p99 742.7 ms, max 1,189 ms | 0.5 / 5 / 50 ms | missed |
-| QR-2 | `v0.6-fast` (2,000 cases) | median 0.011 ms, p99 0.126 ms, max 27.8 ms | same | met |
-| QR-3 | `v0.6-fast` | median 495.5 ms, p95 696 ms | ≤ 250 ms | missed |
-| QR-3 | `v0.7-qr3` | median 20.2 ms, p95 33.3 ms | ≤ 250 ms | met |
-| QR-4 | load test, before the BUG-10 fix | 1,000 requests, 0 errors, 0 lost writes, p95 83.5 ms | p95 ≤ 100 ms | met (history) |
-| QR-4 | load test, after the BUG-10 fix | 1,000 requests, 0 errors, 0 lost writes, median 22.1 ms, p95 47.7 ms, max 64.7 ms | p95 ≤ 100 ms | met |
+Yield by technique: example tests found BUG-1 to BUG-3, fuzzing BUG-4 (and part of BUG-6), code review BUG-5 to BUG-9, the load test BUG-10, and differential testing ORC-1 and SPEC-1. Static analysis, property, metamorphic and model-based tests found none.
 
-Sources: `evidence/reliability.json`, `evidence/bench/*.json`, `evidence/loadtest.json`.
+**Strengths**
 
-QR-1 is reported per oracle, not pooled, because the two runs check different things. The croniter
-run is UTC only. 46 generated inputs with no run inside the search horizon were replaced by new ones
-and not counted; the tool keeps generating until 10,000 cases are counted. Its bound, 2.995×10⁻⁴,
-just meets the target. The brute-force run uses the seven zones listed in `tools/reliability.py`,
-but has only 2,000 cases, so its bound (1.5×10⁻³) is weaker, and it shares the parser with the
-product (LO4 G6). Both bounds hold only for the inputs `tools/cron_gen.py` generates (LO4 G12). The first
-run reported 7,387 "disagreements", all in D1, because `reliability.py` had a stale copy of the D1
-filter. I fixed this harness defect by importing the filter from the differential test (`82abde5`).
+- Review found 5 of the 10 product defects (BUG-5 to BUG-9). Four were in the parser, which has 100% coverage. No test gave it a superscript digit. Coverage shows a line ran, not that the right input did.
+- Running the real system found platform and timing faults review missed. BUG-2 and BUG-3 only appeared on Windows, and BUG-3 and BUG-10 only under load.
+- The checker tests found no product defects after v0.5. They did make the QR-2 rewrite (`fbc26b7`) and QR-3 change (`4f4eec4`) safe, because both landed with the tests unchanged and passing.
 
-## 3.4 Evaluation of results
+**Weaknesses**
 
-- **Review found the most product defects, in code that was fully covered:** 5 of the 10 (BUG-5
-  to BUG-9; BUG-6 also found by fuzzing), plus the latent REV-4. BUG-5 to BUG-8 are in `parser.py`,
-  at 100%. `_parse_number` ran in every parser test, but no test gave it `"²"`.
-  Coverage shows a line ran, not that the right inputs reached it.
-- **Static analysis found nothing**: these faults are type-correct.
-- **Running the real system found the platform and timing defects.** BUG-2 and BUG-3 appeared only
-  on Windows; BUG-3 and BUG-10 were intermittent and only showed under load. Review missed all three.
-  Likewise, when I reverted the BUG-1 fix as a seeded regression (LO5 5.4, run 4), the unit tests
-  passed and only the DST integration test caught it.
-- **Fuzzing depends on the budget.** At 400 examples the near-miss fuzzer failed on BUG-6 in only
-  one full CI-profile run; at 5,000 examples it failed reliably. Review had found it first.
-- **The oracle tests found no product defects after v0.5.** Their job was to make the QR-2 rewrite
-  (`fbc26b7`) and the QR-3 change (`4f4eec4`) safe: both landed with these tests unchanged and
-  passing. Their weakness is that the brute-force oracle shares the parser with the product (LO4 G6).
-- **Two "failures" were in the oracles** (ORC-1, the 7,387 false disagreements), so I triaged every
-  disagreement by hand before counting it.
+- Fuzzing depends on how many examples it runs. At 400 it caught BUG-6 in only one full CI run. At 5,000 it caught it reliably.
+- croniter is compared in UTC only, and the known differences D1 and D3 are skipped.
+- My slow checker shares the parser with the product, so a parser fault would fool both. The first QR-1 run gave 7,387 false disagreements from an out-of-date filter, so I now check every disagreement by hand.
+
+## Summary
+
+Every requirement has a passing test or check, and every number target is met at the final version. This does not prove cronlens has no faults. The QR-1 bounds only hold for inputs from `tools/cron_gen.py`, the multi-zone result rests on 2,000 cases, and the cli is at 73%. LO4 covers how I would close these gaps.

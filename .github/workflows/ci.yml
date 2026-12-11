@@ -43,7 +43,8 @@ jobs:
         run: pytest tests/property tests/differential tests/fuzz -q --cov=cronlens --cov-branch --cov-append --cov-report=xml
       - name: "5 coverage gate (branch coverage >= 95%, QR-5)"
         run: coverage report --fail-under=95
-      - uses: actions/upload-artifact@v4
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: coverage-${{ matrix.os }}
           path: coverage.xml

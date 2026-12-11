@@ -3,7 +3,7 @@
 Unlike tests/oracle.py, croniter shares no code with cronlens, so it can catch a misreading of the
 specification that my own oracle would share.
 
-Known, triaged divergences (excluded; the triage is recorded in docs/bug-log.md, ORC-1 and SPEC-1):
+Known, triaged divergences (excluded; triage in docs/LO3-results.md, ORC-1 and SPEC-1):
 * D1 Which day fields are "restricted": Vixie cron (and FR-S2) look at whether the field
   *starts* with "*", so "*/2" is unrestricted and "1,*/2" is restricted. croniter instead treats
   any field other than plain "*" as restricted for "*/2", and a field merely *containing* "*"
@@ -12,7 +12,7 @@ Known, triaged divergences (excluded; the triage is recorded in docs/bug-log.md,
 * D2 Time zones: croniter's DST handling differs from FR-T2/FR-T3, so comparisons are in UTC only.
 * D3 Day-of-week steps that reach 7, e.g. "1/2" or "3-7/2": the day-of-week field runs 0-7
   (FR-P1, as in Vixie cron), so "1/2" is {1,3,5,7} and 7 is Sunday. croniter stops at 6 and
-  gives {1,3,5}. Found by this test; FR-P2 was clarified (SPEC-1 in docs/bug-log.md).
+  gives {1,3,5}. Found by this test; FR-P2 was clarified (SPEC-1 in docs/LO3-results.md).
 * ORC-1 (a defect in croniter 7.0.0, found by this test): a single-value range such as "3-3" or
   "3-3/1" is expanded to "*". Worked around by rewriting "a-a" to "a" before calling croniter,
   which keeps the meaning identical, rather than by excluding those inputs.
