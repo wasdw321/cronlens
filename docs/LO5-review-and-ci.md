@@ -47,7 +47,7 @@ How good was the review? It found six real defects cheaply. But two checklist po
 
 Cheap stages come first, so a simple failure stops the run early. Stages 2 to 5 run on Linux and Windows, because BUG-2 and BUG-3 only appeared on Windows. The performance gate allows twice the target, because shared runners vary.
 
-Weaknesses: the coverage gate mixes statement and branch coverage, so it first passed at 94.8% branch. The pipeline has not run on GitHub, because I have not pushed the repository. `ci/run_pipeline.py LABEL` runs the same stages locally and writes `evidence/ci/LABEL.log` (I ran it on Windows).
+Weaknesses: the coverage gate mixes statement and branch coverage, so it first passed at 94.8% branch. During development I did not run the pipeline on GitHub. I ran it locally: `ci/run_pipeline.py LABEL` runs the same six stages and writes `evidence/ci/LABEL.log` (I ran it on Windows). The workflow first ran on GitHub Actions when I pushed the repository at the end, so the Linux leg was not exercised until then.
 
 ## 5.3 What is automated
 
@@ -60,15 +60,19 @@ Manual parts:
 
 ## 5.4 Demonstration of the pipeline
 
+Runs 1 to 5 are local runs of `ci/run_pipeline.py` during development. Runs 6 and 7 are on GitHub Actions, after I pushed the repository at the end.
+
 | Run and log | Commit | Result | Cause and fix |
 |---|---|---|---|
 | 1, `evidence/ci/red-coverage-gate.log` | `82abde5` | Stage 5 fails at 86% | Command-line runs were not measured. Fixed in `5af4e12` |
 | 2, `evidence/ci/red-coverage-94.log` | `f16be8f` | Stage 5 fails at 94% | Error paths were untested. Three tests added in `faa2976` |
 | 3, `evidence/ci/green.log` | `faa2976` | All six stages pass, 95% | None needed |
 | 4, `evidence/ci/red-demo-bug1-revert.log` | `b6ad56f`, branch `demo/ci-catches-regression` | Stage 3 fails on `test_fr_t3_after_second_occurrence_does_not_go_back_in_time` | Seeded regression: I reverted the BUG-1 fix. Unit tests still passed |
-| 5, `evidence/ci/green-final.log` | `3637ce7` | All six stages pass. Branch 95.5% | Final run on main |
+| 5, `evidence/ci/green-final.log` | `3637ce7` | All six stages pass. Branch 95.5% | Final local run |
+| 6, GitHub Actions ([run](https://github.com/wasdw321/cronlens/actions/runs/48772794265)) | `4587ffb`, main | All jobs pass on Linux and Windows | First run on GitHub, after the push |
+| 7, GitHub Actions ([run](https://github.com/wasdw321/cronlens/actions/runs/48773486692)) | `b6ad56f`, branch `demo/ci-catches-regression` | Stage 3 fails on Linux and Windows | Same seeded regression as run 4 |
 
-The logs in `evidence/ci/` were reproduced on 11 December 2026 by re-running `ci/run_pipeline.py` at each listed commit, so their start times are that date. Runs 1 and 2 failed for real reasons, and I fixed each. Run 4 shows that no unit test guards BUG-1: the time-zone integration test caught it at stage 3, before the later stages ran.
+The logs in `evidence/ci/` were reproduced on 11 December 2026 by re-running `ci/run_pipeline.py` at each listed commit, so their start times are that date. Runs 1 and 2 failed for real reasons, and I fixed each. Runs 6 and 7 show the same results on GitHub's Linux and Windows runners. Run 4 shows that no unit test guards BUG-1: the time-zone integration test caught it at stage 3, before the later stages ran.
 
 Two more seeded regressions have not been run yet:
 - Undoing the BUG-2 fix would fail stage 3 on Windows only.
@@ -78,4 +82,4 @@ Weakness: only one regression was seeded.
 
 ## Conclusion
 
-The review found six real defects that code checkers missed. The pipeline caught two real failures and one seeded regression. The main gaps are the Linux run, the missing branch-only gate, and the manual reliability and load checks.
+The review found six real defects that code checkers missed. The pipeline caught two real failures and one seeded regression. The main gaps are that GitHub CI only ran at the end, the missing branch-only gate, and the manual reliability and load checks.

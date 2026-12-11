@@ -84,7 +84,7 @@ Yield by technique: example tests found BUG-1 to BUG-3, fuzzing BUG-4 (and part 
 
 **Weaknesses**
 
-- Fuzzing depends on how many examples it runs. At 400 it caught BUG-6 in only one full CI run. At 5,000 it caught it reliably.
+- Fuzzing depends on how many examples it runs. At 400 it caught BUG-6 in only one full local pipeline run. At 5,000 it caught it reliably.
 - croniter is compared in UTC only, and the known differences D1 and D3 are skipped.
 - My slow checker shares the parser with the product, so a parser fault would fool both. The first QR-1 run gave 7,387 false disagreements from an out-of-date filter, so I now check every disagreement by hand.
 

@@ -13,6 +13,8 @@ cronlens works out when a cron schedule runs next, including time zones and cloc
 | LO5 | `docs/LO5-review-and-ci.md`, `.github/workflows/ci.yml`, `ci/run_pipeline.py`, `evidence/ci/` |
 | Portfolio | `portfolio/` |
 
+CI runs on GitHub Actions: https://github.com/wasdw321/cronlens/actions. During development I ran the same stages locally with `ci/run_pipeline.py`; the workflow first ran on GitHub when I pushed the repository at the end.
+
 Tests are in `tests/`. `git log --oneline --decorate` shows the history, and each stage has a tag:
 
 | Tag | Stage |

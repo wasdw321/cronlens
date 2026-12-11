@@ -4,7 +4,7 @@ This document looks at what my testing does not cover, compares my results with 
 
 ## 4.1 Gaps and omissions in the testing process
 
-All my tests pass, but I can see thirteen weaknesses. I call them G1 to G13.
+All my tests pass, but I can see fifteen weaknesses. I call them G1 to G15.
 
 - G1: I have no mutation testing. I dropped it to save time, and the tool I planned to use does not run on Windows. Review still found four parser bugs while coverage was 100%, so nothing measures how well my tests catch faults.
 - G2: Coverage shows which code ran, not whether results were checked.
@@ -15,10 +15,12 @@ All my tests pass, but I can see thirteen weaknesses. I call them G1 to G13.
 - G7: I test only one scheduler process, not two on one database.
 - G8: I measured speed on one machine, with 8 cores and Windows 11 (`evidence/bench/v0.6-fast.json`). The CI speed gate allows twice the target.
 - G9: Log messages are not checked.
-- G10: My fuzzing budget was too low. With 400 examples it found one parser bug in only one CI run. With 5,000 it found it every time (`evidence/v0.5-fuzz-5000-examples-before-review-fixes.txt`).
+- G10: My fuzzing budget was too low. With 400 examples it found one parser bug in only one local pipeline run. With 5,000 it found it every time (`evidence/v0.5-fuzz-5000-examples-before-review-fixes.txt`).
 - G11: Saving data fast survives a program crash but not a power cut. No test simulates one, so a job could run twice.
 - G12: The reliability result covers only my input generator and the search function. Bugs in the API or server (BUG-4, BUG-10) are outside it.
 - G13: Some tests depend on timing. BUG-3 and BUG-10 only failed under load. The load test now passes 6 of 6 runs, but six runs on one machine is weak evidence (`evidence/v0.7-bug10-*.txt`).
+- G14: During development the pipeline only ran locally on Windows. GitHub Actions, with its Linux leg, first ran when I pushed at the end (LO5 5.2).
+- G15: Only one regression was seeded into the pipeline (LO5 5.4).
 
 ## 4.2 Target levels
 
@@ -60,6 +62,8 @@ My estimates for one person, most valuable first:
 - A8 (about 1 h): repeat benchmarks on the Linux runner (G8).
 - A9 (about 1 h): weight the generator towards common crontab forms (G12).
 - A10 (about 3 h, may need a product change): test two schedulers on one database (G7).
+- A11 (about 0.5 h): push from the start so GitHub Actions runs on every commit (G14).
+- A12 (about 1 h): seed the BUG-2 and BUG-4 regressions on branches (G15).
 
 To tighten QR-1 to 3×10⁻⁵ I need 100,000 clean cases. That is about 4 minutes.
 

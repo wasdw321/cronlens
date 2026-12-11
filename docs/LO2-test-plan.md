@@ -47,13 +47,13 @@ I kept the minute-stepping search as a test oracle and wrote test doubles by han
 
 **Strengths**
 - **Oracle before optimisation.** Because I kept the slow search as an oracle (v2), I could accept the fast search at v5 once the unchanged property and comparison tests passed. The median dropped from 11.08 ms to 0.011 ms, about 1,000 times faster, with no new tests.
-- **Windows in CI.** I planned it in v3 and added it in commit `cd01873` (v0.5). BUG-2 and BUG-3 only appeared on Windows, so a Linux-only pipeline would have missed them.
+- **Windows in the CI workflow.** I planned it in v3 and added a Windows leg to the workflow in commit `cd01873` (v0.5). BUG-2 and BUG-3 only appeared on Windows, so a Linux-only pipeline would have missed them.
 - **Flaky tests are investigated, not re-run until green** (rule v3(d)). This found BUG-3 and, at the very end, BUG-10, where the QR-4 test sometimes failed on a busy machine.
 
 **Weaknesses**
 - I set the QR-3 target (250 ms per tick over 1,000 jobs) without measuring a prototype. It was missed at v0.6 and fixed in `v0.7-qr3`. Measuring in iteration 4 would have shown it much earlier.
 - v1 had no code-review step. Review found BUG-5 to BUG-9 only at v0.5, and static analysis found none of them.
-- I did not plan the fuzzing budget. At 400 examples the fuzzer found BUG-6 in only one CI run (LO3 3.4).
+- I did not plan the fuzzing budget. At 400 examples the fuzzer found BUG-6 in only one local pipeline run (LO3 3.4).
 - The v4 to v5 plan was too big for about 40 hours, so v6 had to cut it back.
 - There was no root-cause step until v4. My BUG-3 fix treated a symptom, and BUG-4 followed.
 
@@ -81,7 +81,7 @@ None of these tools changes behaviour when it is off.
 
 **In the tools**
 - **Benchmarks** (`tools/bench.py`, `tools/bench_scheduler.py`, `tools/loadtest.py`): median, p95, p99 and worst case, plus errors and lost writes under load. They measure QR-2 to QR-4.
-- **CI runner log** (`ci/run_pipeline.py`): for each stage the command, time, exit code and end of the output, plus the commit. It ties every number in `evidence/` to a run.
+- **CI runner log** (`ci/run_pipeline.py`): for each stage the command, time, exit code and end of the output, plus the commit. It ties every number in `evidence/` to a local run.
 - **Reliability run** (`tools/reliability.py`): 10,000 cases against `croniter`, 2,000 against the oracle.
 
 ## 2.4 Evaluation of the instrumentation

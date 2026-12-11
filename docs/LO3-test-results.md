@@ -1,6 +1,6 @@
 # LO3 Test Results
 
-Every automated test in `tests/` is listed below by file. All 193 test cases (101 test functions plus the model test) pass in the final CI run (`evidence/ci/green-final.log`). Coverage is 95% (`evidence/coverage.txt`). The analysis is in `docs/LO3-results.md`, and this file maps every requirement to its tests.
+Every automated test in `tests/` is listed below by file. All 193 test cases (101 test functions plus the model test) pass in the final local pipeline run (`evidence/ci/green-final.log`) and on GitHub Actions (LO5 5.4). Coverage is 95% (`evidence/coverage.txt`). The analysis is in `docs/LO3-results.md`, and this file maps every requirement to its tests.
 
 ## Unit tests: parser (`tests/unit/test_parser.py`)
 
